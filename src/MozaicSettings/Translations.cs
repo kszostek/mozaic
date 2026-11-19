@@ -172,6 +172,28 @@ internal static partial class L
         A("Close", "Zamknij");
         A("Outline the windows of one tile", "Obrysuj okna jednego kafelka");
         A("Icons of windows that share a tile get a common frame in the color of the current.", "Ikony okien z tego samego kafelka dostają wspólną ramkę w kolorze prądu.");
+        A("Performance graphs", "Wykresy wydajności");
+        A("Graphs on the bar, between the window title and the status. Click one to open Task Manager.",
+            "Wykresy na pasku, między tytułem okna a statusem. Kliknięcie wykresu otwiera Menedżera zadań.");
+        A("CPU usage", "Użycie CPU");
+        A("CPU frequency", "Taktowanie CPU");
+        A("CPU temperature", "Temperatura CPU");
+        A("GPU (usage and temperature)", "GPU (użycie i temperatura)");
+        A("Network (download / upload)", "Sieć (pobieranie / wysyłanie)");
+        A("Sound", "Dźwięk");
+        A("The CPU temperature needs HWiNFO (Shared Memory Support on) or LibreHardwareMonitor (Remote Web Server on) running: Windows has no API for it. On many laptops it works without them.",
+            "Temperatura CPU wymaga działającego HWiNFO (z włączonym Shared Memory Support) albo LibreHardwareMonitor (z włączonym Remote Web Server): Windows nie ma do tego API. Na wielu laptopach działa bez nich.");
+        A("Width of each graph", "Szerokość wykresu");
+        A("Update", "Odświeżanie");
+        A("Every 0.5 s", "Co 0,5 s");
+        A("Every second", "Co sekundę");
+        A("Every 2 s", "Co 2 s");
+        A("Every 5 s", "Co 5 s");
+        A("Graph colors", "Kolory wykresów");
+        A("Background", "Tło");
+        A("Text", "Tekst");
+        A("Download", "Pobieranie");
+        A("Upload", "Wysyłanie");
         A("Flowing after changes and while $mod is held", "Prąd po zmianach i gdy trzymasz $mod");
         A("Always flowing", "Prąd przez cały czas");
         A("Fade windows you are not using", "Przygaszaj nieużywane okna");

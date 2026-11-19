@@ -1,6 +1,7 @@
 using Mozaic.Core;
 using Mozaic.Core.Config;
 using Mozaic.Platform;
+using Mozaic.Status;
 using Mozaic.UI;
 
 namespace Mozaic;
@@ -24,13 +25,35 @@ internal sealed partial class WindowManager
         _lines = new GroupLines(this);
         _cheatsheet = new Cheatsheet(this);
         InputHooks.OnModifierHeld = held => _lines.SetModifierHeld(held);
+        _perf = new PerfMonitor();
+        _perf.Updated += () => { foreach (var b in _bars.Values) b.RefreshGraphs(audio: false); };
+        _perf.AudioUpdated += () => { foreach (var b in _bars.Values) b.RefreshGraphs(audio: true); };
+        ConfigureGraphs();
     }
 
     private void DestroyEffects(int opacityTimeoutMs)
     {
         _opacity.Shutdown(opacityTimeoutMs);
+        _perf.Dispose();
         _lines.DestroyAll();
         _cheatsheet.Destroy();
+    }
+
+    private PerfMonitor _perf = null!;
+    private string _graphsKey = "";
+
+    public PerfMonitor Perf => _perf;
+
+    /// <summary>Starts the samplers for the bar's graphs (restarts them only when the graph settings changed).</summary>
+    private void ConfigureGraphs()
+    {
+        var bar = Config.Bar;
+        var kinds = bar == null || bar.Mode == "invisible" ? new List<string>() : bar.Graphs;
+        int interval = bar?.GraphInterval ?? 1000, capacity = Math.Max(10, (bar?.GraphWidth ?? 150) / 2);
+        var key = string.Join(',', kinds) + "|" + interval + "|" + capacity;
+        if (key == _graphsKey) return;
+        _graphsKey = key;
+        _perf.Configure(kinds, interval, capacity);
     }
 
     /// <summary>The key binding that is running right now (for "cheatsheet", which stays while it is held).</summary>

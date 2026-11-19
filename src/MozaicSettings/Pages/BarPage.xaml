@@ -63,6 +63,59 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Text="{l:T Performance graphs}" Style="{StaticResource SectionTitle}" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:T 'Graphs on the bar, between the window title and the status. Click one to open Task Manager.'}" Style="{StaticResource Secondary}" Margin="0,0,0,10" TextWrapping="Wrap" />
+                    <WrapPanel>
+                        <CheckBox Content="{l:T CPU usage}" IsChecked="{Binding GraphCpu}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T CPU frequency}" IsChecked="{Binding GraphCpuFreq}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T CPU temperature}" IsChecked="{Binding GraphCpuTemp}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T 'GPU (usage and temperature)'}" IsChecked="{Binding GraphGpu}" Margin="0,0,22,6" />
+                        <CheckBox Content="RAM" IsChecked="{Binding GraphRam}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T 'Network (download / upload)'}" IsChecked="{Binding GraphNet}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T Sound}" IsChecked="{Binding GraphAudio}" Margin="0,0,22,6" />
+                    </WrapPanel>
+                    <TextBlock Text="{l:T 'The CPU temperature needs HWiNFO (Shared Memory Support on) or LibreHardwareMonitor (Remote Web Server on) running: Windows has no API for it. On many laptops it works without them.'}"
+                               Style="{StaticResource Secondary}" Margin="0,6,0,10" TextWrapping="Wrap" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="{l:T Width of each graph}" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Slider Minimum="60" Maximum="400" Width="260" Value="{Binding GraphWidth}" IsSnapToTickEnabled="True" TickFrequency="10" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding GraphWidth, StringFormat={}{0} px}" Width="60" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="{l:T Update}" VerticalAlignment="Center" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" HorizontalAlignment="Left" MinWidth="200"
+                                  ItemsSource="{Binding Source={x:Static l:SettingsModel.GraphIntervalOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding GraphInterval}" />
+                    </Grid>
+                    <TextBlock Text="{l:T Graph colors}" Style="{StaticResource Secondary}" Margin="0,14,0,6" />
+                    <ItemsControl ItemsSource="{Binding GraphColors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,0,18,8" Width="150">
+                                    <TextBlock Text="{Binding Label}" Style="{StaticResource Secondary}" Margin="0,0,0,3" />
+                                    <l:ColorBox Color="{Binding Color}" HorizontalAlignment="Left" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="{l:T Colors}" Style="{StaticResource SectionTitle}" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>

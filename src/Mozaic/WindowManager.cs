@@ -367,6 +367,7 @@ internal sealed partial class WindowManager
             mw.LastTarget = null;
         }
         _status.Start(Config.Bar);
+        ConfigureGraphs();
         RunExecs(initial: false);
         ReportConfigErrors();
         UpdateFocusFollowsMouse();
@@ -515,6 +516,8 @@ internal sealed partial class WindowManager
         if (bar.Outputs.Count > 0 && !bar.Outputs.Any(x => x == "*" || Tree.FindOutput(x) == output)) return 0;
         var font = bar.Font ?? Config.Font;
         int logical = bar.Height > 0 ? bar.Height : Fonts.LineHeight(font.Size, 96) + 8;
+        // Graphs need some height to be readable: a taller bar unless the config sets one.
+        if (bar.Height <= 0 && bar.Graphs.Count > 0) logical = Math.Max(logical, 34);
         return (int)Math.Round(logical * output.Dpi / 96.0);
     }
 

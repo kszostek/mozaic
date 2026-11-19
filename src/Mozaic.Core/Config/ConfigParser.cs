@@ -655,6 +655,29 @@ public static class ConfigParser
             case "workspace_min_width":
                 bar.WorkspaceMinWidth = Math.Max(0, ParsePx(rest));
                 break;
+            case "graphs":
+            {
+                var names = CommandParser.Tokenize(rest).SelectMany(t => t.Split(' ', ',')).Where(t => t.Length > 0)
+                    .Select(t => t.ToLowerInvariant()).ToList();
+                if (names.Count == 1 && names[0] is "none" or "off" or "no") names.Clear();
+                foreach (var n in names)
+                    if (!BarConfig.AllGraphs.Contains(n))
+                        throw new FormatException($"unknown graph '{n}' (use {string.Join(", ", BarConfig.AllGraphs)} or none)");
+                bar.Graphs = names.Distinct().ToList();
+                break;
+            }
+            case "graph_width":
+                bar.GraphWidth = Math.Clamp(ParsePx(rest), 40, 600);
+                break;
+            case "graph_interval":
+            {
+                var v = rest.Trim();
+                if (v.EndsWith("ms", StringComparison.OrdinalIgnoreCase)) v = v[..^2];
+                if (!int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ms))
+                    throw new FormatException("expected: graph_interval <milliseconds>");
+                bar.GraphInterval = Math.Clamp(ms, 250, 10000);
+                break;
+            }
             case "colors":
                 if (rest != "{") throw new FormatException("expected: colors {");
                 st.Stack.Push((Block.BarColors, ""));
@@ -682,6 +705,11 @@ public static class ConfigParser
             case "urgent_workspace": c.UrgentWorkspace = ParseWsColor(rest); break;
             case "binding_mode": c.BindingMode = ParseWsColor(rest); break;
             case "focused_background": case "focused_statusline": case "focused_separator": break;
+            case "graph_background": c.GraphBackground = ParseColor(rest); break;
+            case "graph_text": c.GraphText = ParseColor(rest); break;
+            case var g when g.StartsWith("graph_", StringComparison.Ordinal) && c.GraphColors.ContainsKey(g[6..]):
+                c.GraphColors[g[6..]] = ParseColor(rest);
+                break;
             default: throw new FormatException($"unknown bar color '{directive}'");
         }
     }

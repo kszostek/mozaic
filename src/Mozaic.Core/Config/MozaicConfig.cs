@@ -31,6 +31,23 @@ public sealed class BarColors
     public WorkspaceColor InactiveWorkspace { get; set; } = new(0x333333, 0x222222, 0x888888);
     public WorkspaceColor UrgentWorkspace { get; set; } = new(0x2F343A, 0x900000, 0xFFFFFF);
     public WorkspaceColor BindingMode { get; set; } = new(0x2F343A, 0x900000, 0xFFFFFF);
+
+    /// <summary>Background and text of the performance graphs.</summary>
+    public uint GraphBackground { get; set; } = 0x14181F;
+    public uint GraphText { get; set; } = 0xE6EDF3;
+
+    /// <summary>Line/fill color per graph series (cpu, cpufreq, cputemp, gpu, ram, down, up, audio).</summary>
+    public Dictionary<string, uint> GraphColors { get; } = new(StringComparer.Ordinal)
+    {
+        ["cpu"] = 0x3B82F6,
+        ["cpufreq"] = 0x06B6D4,
+        ["cputemp"] = 0xF97316,
+        ["gpu"] = 0x22C55E,
+        ["ram"] = 0xA855F7,
+        ["down"] = 0x14B8A6,
+        ["up"] = 0xF59E0B,
+        ["audio"] = 0xEC4899,
+    };
 }
 
 public sealed class BarConfig
@@ -56,6 +73,14 @@ public sealed class BarConfig
     public bool WorkspaceIcons { get; set; } = true;
     /// <summary>Outline the icons of windows that share a tile on the workspace buttons.</summary>
     public bool WorkspaceGroups { get; set; } = true;
+
+    public static readonly string[] AllGraphs = { "cpu", "cpufreq", "cputemp", "gpu", "ram", "net", "audio" };
+    /// <summary>Performance graphs on the bar, left to right (empty = none).</summary>
+    public List<string> Graphs { get; set; } = new(AllGraphs);
+    /// <summary>Width of one graph, in pixels at 100% scaling.</summary>
+    public int GraphWidth { get; set; } = 150;
+    /// <summary>How often the performance graphs take a sample, in milliseconds (the audio graph is faster).</summary>
+    public int GraphInterval { get; set; } = 1000;
     public BarColors Colors { get; } = new();
 }
 

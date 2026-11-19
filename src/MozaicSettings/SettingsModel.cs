@@ -386,6 +386,47 @@ public sealed class SettingsModel : Observable
     public bool WorkspaceButtons { get => GetBool("workspace_buttons", true, "bar"); set => SetBool("workspace_buttons", value, "bar"); }
     public bool WorkspaceIcons { get => GetBool("workspace_icons", true, "bar"); set => SetBool("workspace_icons", value, "bar"); }
     public bool WorkspaceGroups { get => GetBool("workspace_groups", true, "bar"); set => SetBool("workspace_groups", value, "bar"); }
+
+    // ---- Performance graphs
+    private List<string> GraphList => Parsed.Bar?.Graphs ?? new List<string>(BarConfig.AllGraphs);
+
+    private void SetGraph(string kind, bool on, [CallerMemberName] string? prop = null)
+    {
+        var current = GraphList.ToHashSet();
+        if (on) current.Add(kind); else current.Remove(kind);
+        var list = BarConfig.AllGraphs.Where(current.Contains).ToList();
+        SetRaw("graphs", list.Count == 0 ? "none" : string.Join(' ', list), "bar", prop);
+    }
+
+    public bool GraphCpu { get => GraphList.Contains("cpu"); set => SetGraph("cpu", value); }
+    public bool GraphCpuFreq { get => GraphList.Contains("cpufreq"); set => SetGraph("cpufreq", value); }
+    public bool GraphCpuTemp { get => GraphList.Contains("cputemp"); set => SetGraph("cputemp", value); }
+    public bool GraphGpu { get => GraphList.Contains("gpu"); set => SetGraph("gpu", value); }
+    public bool GraphRam { get => GraphList.Contains("ram"); set => SetGraph("ram", value); }
+    public bool GraphNet { get => GraphList.Contains("net"); set => SetGraph("net", value); }
+    public bool GraphAudio { get => GraphList.Contains("audio"); set => SetGraph("audio", value); }
+
+    public int GraphWidth
+    {
+        get => Parsed.Bar?.GraphWidth ?? 150;
+        set => SetRaw("graph_width", Math.Clamp(value, 60, 400).ToString(CultureInfo.InvariantCulture), "bar");
+    }
+
+    public static List<Option> GraphIntervalOptions { get; } = new()
+    {
+        new("500", L.T("Every 0.5 s")),
+        new("1000", L.T("Every second")),
+        new("2000", L.T("Every 2 s")),
+        new("5000", L.T("Every 5 s")),
+    };
+
+    public string GraphInterval
+    {
+        get => (Parsed.Bar?.GraphInterval ?? 1000).ToString(CultureInfo.InvariantCulture);
+        set => SetRaw("graph_interval", value, "bar");
+    }
+
+    public List<GraphColorModel> GraphColors { get; private set; } = new();
     public bool BindingModeIndicator { get => GetBool("binding_mode_indicator", true, "bar"); set => SetBool("binding_mode_indicator", value, "bar"); }
     public bool StripWorkspaceNumbers { get => GetBool("strip_workspace_numbers", false, "bar"); set => SetBool("strip_workspace_numbers", value, "bar"); }
 
@@ -639,8 +680,37 @@ public sealed class SettingsModel : Observable
             new(this, "urgent_workspace", L.T("Urgent workspace"), c => c.UrgentWorkspace),
             new(this, "binding_mode", L.T("Binding mode"), c => c.BindingMode),
         };
+        GraphColors = new List<GraphColorModel>
+        {
+            new(this, "graph_background", L.T("Background"), c => c.GraphBackground),
+            new(this, "graph_text", L.T("Text"), c => c.GraphText),
+            new(this, "graph_cpu", "CPU", c => c.GraphColors["cpu"]),
+            new(this, "graph_cpufreq", L.T("CPU frequency"), c => c.GraphColors["cpufreq"]),
+            new(this, "graph_cputemp", L.T("CPU temperature"), c => c.GraphColors["cputemp"]),
+            new(this, "graph_gpu", "GPU", c => c.GraphColors["gpu"]),
+            new(this, "graph_ram", "RAM", c => c.GraphColors["ram"]),
+            new(this, "graph_down", L.T("Download"), c => c.GraphColors["down"]),
+            new(this, "graph_up", L.T("Upload"), c => c.GraphColors["up"]),
+            new(this, "graph_audio", L.T("Sound"), c => c.GraphColors["audio"]),
+        };
         OnPropertyChanged(nameof(ClientColors));
         OnPropertyChanged(nameof(WorkspaceColors));
+        OnPropertyChanged(nameof(GraphColors));
+    }
+}
+
+public sealed class GraphColorModel(SettingsModel model, string key, string label, Func<BarColors, uint> get) : Observable
+{
+    public string Label { get; } = label;
+
+    public uint Color
+    {
+        get => get(model.Parsed.Bar?.Colors ?? new BarColors());
+        set
+        {
+            model.SetRaw(key, SettingsModel.Hex(value), "bar.colors", null);
+            OnAllPropertiesChanged();
+        }
     }
 }
 

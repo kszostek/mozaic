@@ -74,7 +74,7 @@ because the editor changes only the lines it has to.
 | **Guide** | Keyboard cheat sheet per modifier layer and binding mode (hover a key for the exact command), the basics, *show at startup* |
 | **General** | `$mod` (Alt/Win), terminal, autotiling, focus behaviour, mouse dragging, layout memory, on-screen display |
 | **Appearance** | Gaps, smart gaps, colored Windows 11 borders, focus frame and its rounding, corner style, title bars (icon, rounding, buttons), group lines and their color, fading of unused windows, font, window colors — with a live preview |
-| **Bar** | Position, height, workspace buttons with app icons and tile outlines, title, status blocks and date format, status program, colors, auto-hide the Windows taskbar |
+| **Bar** | Position, height, workspace buttons with app icons and tile outlines, performance graphs (which ones, width, update rate, colors), title, status blocks and date format, status program, colors, auto-hide the Windows taskbar |
 | **Keyboard shortcuts** | Search, add, edit (press the keys to record them), delete; conflicts are marked |
 | **Window rules** | Pick a running window and choose: float, float on every workspace, open on workspace N, don't focus, don't manage, or any commands |
 | **Workspaces** | Names (e.g. `2:web`) and the monitor each workspace lives on |
@@ -106,6 +106,7 @@ desktops.
 | **Title bars that control the tile** | Optional rounded title bars above every window (and the same look for tabs), with the app icon and buttons: where the next window opens, layout (split / stacked / tabbed), floating, fullscreen, close. |
 | **Rounded focus frame** | `default_border pixel N` with `border_radius` — smooth, anti-aliased corners. |
 | **Groups on the bar** | Workspace buttons outline the icons of windows that share a tile. |
+| **Performance graphs on the bar** | CPU usage, CPU frequency, CPU temperature, GPU (usage and temperature), RAM, network download/upload and a stereo sound waveform — smooth anti-aliased charts, each its own small window that repaints alone. Cheap: performance counters only for what is switched on, NVML for NVIDIA GPUs, adapter byte counters for the network, the volume-mixer meter for sound (no audio is recorded). Click one for Task Manager. |
 | **Mouse tiling** | Drag-and-drop re-tiling with preview, edge-drag resizing, `$mod`+drag. Snap Assist is dismissed after a tiled drag. |
 | **Launcher & command palette** | Fuzzy launcher over the whole Start menu (Store apps too) and `PATH`, ranked by usage; window switcher; `$mod+F1` lists every shortcut and command. |
 | **Cheat sheet while you hold the keys** | Hold `` $mod+` `` and every shortcut appears on a keyboard over your windows, colored by what it does; Shift switches to the `$mod+Shift` keys. |
@@ -165,6 +166,10 @@ bar {
     status_command <program>               # or any i3bar-protocol / plain-text status program
     workspace_icons yes
     workspace_groups yes                   # outline the icons of windows that share a tile
+    graphs cpu cpufreq cputemp gpu ram net audio   # performance graphs (or none)
+    graph_width 150                        # each graph, pixels at 100%; the bar gets taller (34 px) unless height is set
+    graph_interval 1000                    # ms between samples (sound is drawn 15 times a second while it plays)
+    # colors { graph_background … graph_text … graph_cpu … graph_cpufreq … graph_cputemp … graph_gpu … graph_ram … graph_down … graph_up … graph_audio … }
     show_title yes
 }
 ```
@@ -194,6 +199,9 @@ releasing Alt/Win never opens a menu bar or the Start menu. To use Win, pick it 
 
 ## Tips & limitations
 
+- **CPU temperature**: Windows has no API for it without a driver. The graph reads it from HWiNFO (Settings →
+  *Shared Memory Support*) or LibreHardwareMonitor (*Options → Remote Web Server → Run*, port 8085) when one runs;
+  many laptops also expose it as an ACPI thermal zone. Otherwise the panel says *no sensor*.
 - **Elevated windows** (e.g. Task Manager) can't be controlled by a non-elevated process, and Windows doesn't
   deliver hotkeys to Mozaic while one has focus. Run Mozaic as administrator if you want them tiled.
 - Windows' *Snap layouts* flyout (dragging to the top of the screen) can be turned off in Settings → System →

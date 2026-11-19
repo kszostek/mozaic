@@ -829,3 +829,69 @@ internal static partial class WtsApi32
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool WTSUnRegisterSessionNotification(IntPtr hwnd);
 }
+
+[StructLayout(LayoutKind.Explicit, Size = 16)]
+internal struct PDH_FMT_COUNTERVALUE
+{
+    [FieldOffset(0)] public uint CStatus;
+    [FieldOffset(8)] public double DoubleValue;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+internal struct PDH_FMT_COUNTERVALUE_ITEM_W
+{
+    public IntPtr Name;
+    public PDH_FMT_COUNTERVALUE Value;
+}
+
+/// <summary>Performance counters (the data behind Task Manager), with English counter names on any Windows language.</summary>
+internal static unsafe partial class Pdh
+{
+    private const string Dll = "pdh.dll";
+    public const uint FMT_DOUBLE = 0x00000200, FMT_NOCAP100 = 0x00008000;
+    public const uint MORE_DATA = 0x800007D2;
+    public const uint CSTATUS_VALID_DATA = 0, CSTATUS_NEW_DATA = 1;
+
+    [LibraryImport(Dll, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial uint PdhOpenQueryW(string? dataSource, IntPtr userData, out IntPtr query);
+
+    [LibraryImport(Dll, StringMarshalling = StringMarshalling.Utf16)]
+    public static partial uint PdhAddEnglishCounterW(IntPtr query, string path, IntPtr userData, out IntPtr counter);
+
+    [LibraryImport(Dll)]
+    public static partial uint PdhCollectQueryData(IntPtr query);
+
+    [LibraryImport(Dll)]
+    public static partial uint PdhGetFormattedCounterValue(IntPtr counter, uint format, out uint type, out PDH_FMT_COUNTERVALUE value);
+
+    [LibraryImport(Dll)]
+    public static partial uint PdhGetFormattedCounterArrayW(IntPtr counter, uint format, ref uint bufferSize, out uint itemCount, void* buffer);
+
+    [LibraryImport(Dll)]
+    public static partial uint PdhCloseQuery(IntPtr query);
+}
+
+internal static unsafe partial class Ole32
+{
+    public const uint COINIT_MULTITHREADED = 0, CLSCTX_ALL = 0x17;
+
+    [LibraryImport("ole32.dll")]
+    public static partial int CoInitializeEx(IntPtr reserved, uint coInit);
+
+    [LibraryImport("ole32.dll")]
+    public static partial void CoUninitialize();
+
+    [LibraryImport("ole32.dll")]
+    public static partial int CoCreateInstance(Guid* clsid, IntPtr outer, uint context, Guid* iid, out IntPtr instance);
+}
+
+internal static unsafe partial class Gdi32
+{
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool Polygon(IntPtr hdc, POINT* points, int count);
+
+    [LibraryImport("gdi32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool Polyline(IntPtr hdc, POINT* points, int count);
+}

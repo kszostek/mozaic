@@ -131,5 +131,8 @@ internal static partial class L
         ["release to hide"] = "puść, aby ukryć",
         ["{0} mode"] = "tryb {0}",
         ["no shortcuts on this layer"] = "brak skrótów na tej warstwie",
+
+        // ---- Bar graphs
+        ["no sensor"] = "brak czujnika",
     };
 }

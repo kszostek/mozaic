@@ -270,6 +270,41 @@ public class EffectsConfigTests
     }
 
     [Fact]
+    public void BarGraphOptions()
+    {
+        var d = ConfigParser.Parse(DefaultConfig.Text);
+        Assert.Empty(d.Errors);
+        Assert.Equal(BarConfig.AllGraphs, d.Bar!.Graphs);
+        Assert.Equal(150, d.Bar.GraphWidth);
+        Assert.Equal(1000, d.Bar.GraphInterval);
+        Assert.Equal(0xEC4899u, d.Bar.Colors.GraphColors["audio"]);
+
+        var cfg = ConfigParser.Parse("""
+            bar {
+                graphs "net, audio"
+                graph_width 220px
+                graph_interval 500ms
+                colors {
+                    graph_background #101010
+                    graph_down #00ff00
+                }
+            }
+            """);
+        Assert.Empty(cfg.Errors);
+        Assert.Equal(new[] { "net", "audio" }, cfg.Bar!.Graphs);
+        Assert.Equal(220, cfg.Bar.GraphWidth);
+        Assert.Equal(500, cfg.Bar.GraphInterval);
+        Assert.Equal(0x101010u, cfg.Bar.Colors.GraphBackground);
+        Assert.Equal(0x00FF00u, cfg.Bar.Colors.GraphColors["down"]);
+
+        Assert.Empty(ConfigParser.Parse("bar {\n graphs none\n}").Bar!.Graphs);
+        Assert.Equal(BarConfig.AllGraphs, ConfigParser.Parse("bar {\n position top\n}").Bar!.Graphs); // older configs get them
+        Assert.Single(ConfigParser.Parse("bar {\n graphs cpu fan\n}").Errors);
+        Assert.Equal(10000, ConfigParser.Parse("bar {\n graph_interval 99999\n}").Bar!.GraphInterval);
+        Assert.Single(ConfigParser.Parse("bar {\n colors {\n graph_nonsense #fff\n }\n}").Errors);
+    }
+
+    [Fact]
     public void ExitShortcutForOlderConfigs()
     {
         var x = new KeyCombo(Modifiers.Alt | Modifiers.Shift, 'X');

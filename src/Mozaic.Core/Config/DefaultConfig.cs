@@ -259,6 +259,12 @@ bar {
     workspace_icons yes
     # Outline the icons of windows that share a tile
     workspace_groups yes
+    # Performance graphs, in this order: cpu cpufreq cputemp gpu ram net audio
+    # (or none). Each is graph_width pixels wide; the bar gets taller for them
+    # unless "height" is set. Samples every graph_interval ms (audio is faster).
+    graphs cpu cpufreq cputemp gpu ram net audio
+    graph_width 150
+    graph_interval 1000
 
     colors {
         background #000000
@@ -270,6 +276,17 @@ bar {
         inactive_workspace #333333 #222222 #888888
         urgent_workspace   #2f343a #900000 #ffffff
         binding_mode       #2f343a #900000 #ffffff
+
+        graph_background   #14181f
+        graph_text         #e6edf3
+        graph_cpu          #3b82f6
+        graph_cpufreq      #06b6d4
+        graph_cputemp      #f97316
+        graph_gpu          #22c55e
+        graph_ram          #a855f7
+        graph_down         #14b8a6
+        graph_up           #f59e0b
+        graph_audio        #ec4899
     }
 }
 

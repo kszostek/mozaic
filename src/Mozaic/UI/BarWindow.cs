@@ -14,12 +14,13 @@ internal sealed class BarWindow : Win32Window
     private readonly Node _output;
     private readonly List<(Rect Rect, HitKind Kind, string Arg)> _hits = new();
     private bool _shown = true;
+    private readonly Dictionary<string, GraphPanel> _graphs = new(StringComparer.Ordinal);
 
     public BarWindow(WindowManager wm, Node output)
     {
         _wm = wm;
         _output = output;
-        Create(C.WS_EX_TOOLWINDOW | C.WS_EX_NOACTIVATE, C.WS_POPUP, "Mozaic bar", wm.BarRect(output));
+        Create(C.WS_EX_TOOLWINDOW | C.WS_EX_NOACTIVATE, C.WS_POPUP | C.WS_CLIPCHILDREN, "Mozaic bar", wm.BarRect(output));
         User32.SetWindowPos(Handle, C.HWND_TOP, 0, 0, 0, 0, C.SWP_NOMOVE | C.SWP_NOSIZE | C.SWP_NOACTIVATE | C.SWP_SHOWWINDOW);
     }
 
@@ -41,6 +42,49 @@ internal sealed class BarWindow : Win32Window
     }
 
     private int S(double v) => (int)Math.Round(v * _output.Dpi / 96.0);
+
+    /// <summary>
+    /// Places the performance graphs to the left of the status blocks (each graph_width wide); graphs that
+    /// don't fit (the title keeps some room) are hidden. Returns the new right edge for the title.
+    /// </summary>
+    private int LayoutGraphs(BarConfig bar, int left, int right, int top, int bottom)
+    {
+        var kinds = bar.Graphs;
+        foreach (var k in _graphs.Keys.Where(k => !kinds.Contains(k)).ToList())
+        {
+            _graphs[k].Destroy();
+            _graphs.Remove(k);
+        }
+        if (kinds.Count == 0) return right;
+        int w = S(bar.GraphWidth), gap = S(4);
+        int x = right - S(10);
+        var placed = new Dictionary<string, Rect>();
+        for (int i = kinds.Count - 1; i >= 0; i--)
+        {
+            if (x - w < left + S(160)) break;
+            placed[kinds[i]] = new Rect(x - w, top, x, bottom);
+            x -= w + gap;
+        }
+        foreach (var k in kinds)
+        {
+            if (!_graphs.TryGetValue(k, out var panel))
+            {
+                if (!placed.ContainsKey(k)) continue;
+                _graphs[k] = panel = new GraphPanel(_wm, _output, Handle, k);
+            }
+            if (placed.TryGetValue(k, out var r)) panel.Place(r);
+            else panel.HidePanel();
+        }
+        return placed.Count > 0 ? x + gap - S(6) : right;
+    }
+
+    /// <summary>New samples: repaint the graphs (only the audio one when <paramref name="audio"/> is set).</summary>
+    public void RefreshGraphs(bool audio)
+    {
+        if (!_shown) return;
+        foreach (var (kind, panel) in _graphs)
+            if ((kind == "audio") == audio) panel.Refresh();
+    }
 
     protected override void OnPaint(Canvas c)
     {
@@ -177,6 +221,8 @@ internal sealed class BarWindow : Win32Window
                 }
             }
         }
+
+        right = LayoutGraphs(bar, x, right, inset, c.Height - inset);
 
         // Title of the window focused on this output's workspace.
         if (bar.ShowTitle && _output.CurrentWorkspace is { } cur)
