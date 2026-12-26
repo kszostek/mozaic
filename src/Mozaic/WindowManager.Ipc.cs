@@ -98,6 +98,9 @@ internal sealed partial class WindowManager
                 case "get_candidates":
                     WriteCandidates(w);
                     break;
+                case "get_dock":
+                    _dock.Write(w);
+                    break;
                 case "get_config":
                     w.WriteStartObject();
                     w.WriteString("config", File.Exists(ConfigPath) ? File.ReadAllText(ConfigPath) : "");

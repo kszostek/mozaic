@@ -131,6 +131,24 @@ internal static unsafe class WindowOps
         Dwm.DwmSetWindowAttribute(hwnd, C.DWMWA_WINDOW_CORNER_PREFERENCE, &pref, sizeof(int));
     }
 
+    /// <summary>Presses keys together (e.g. Win+A) and releases them in reverse order.</summary>
+    public static void SendKeys(params ReadOnlySpan<int> keys)
+    {
+        var inputs = stackalloc INPUT[keys.Length * 2];
+        for (int i = 0; i < keys.Length; i++)
+        {
+            ref var down = ref inputs[i];
+            down = default;
+            down.type = C.INPUT_KEYBOARD;
+            down.U.ki.wVk = (ushort)keys[i];
+            down.U.ki.dwExtraInfo = InjectedMarker;
+            ref var up = ref inputs[keys.Length * 2 - 1 - i];
+            up = down;
+            up.U.ki.dwFlags = C.KEYEVENTF_KEYUP;
+        }
+        User32.SendInput((uint)keys.Length * 2, inputs, sizeof(INPUT));
+    }
+
     /// <summary>Sends a harmless unassigned key (VK 0xE8) so that releasing Win/Alt after a swallowed
     /// hotkey does not open the Start menu or activate a menu bar.</summary>
     public static void SendMaskKey()

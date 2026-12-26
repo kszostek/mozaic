@@ -61,8 +61,8 @@ public sealed class ConfigDocument
                 string first = tokens.Count > 0 ? tokens[0] : "";
                 string name = first switch
                 {
-                    "bar" => "bar",
-                    "colors" when block == "bar" => "bar.colors",
+                    "bar" or "dock" => first,
+                    "colors" when block is "bar" or "dock" => block + ".colors",
                     "mode" => "mode:" + (tokens.FirstOrDefault(x => x != "mode" && !x.StartsWith("--", StringComparison.Ordinal) && x != "{") ?? ""),
                     _ => "?" + first,
                 };
@@ -138,6 +138,29 @@ public sealed class ConfigDocument
         Insert(block, key + (value.Length > 0 ? " " + value : ""), k[0]);
     }
 
+    /// <summary>All values of a directive that may appear several times in a block (e.g. "pin" in the dock).</summary>
+    public List<string> GetAll(string key, string block)
+    {
+        var k = SplitKey(key);
+        return Scan().Where(li => li.Block == block && li.Tokens.Count > 0 && KeyMatches(li.Tokens, k))
+            .Select(li => RestAfterTokens(li.Trimmed, k.Length)).ToList();
+    }
+
+    /// <summary>Replaces all lines of a repeatable directive with the given values (none = removes them).</summary>
+    public void SetAll(string key, IReadOnlyList<string> values, string block)
+    {
+        var k = SplitKey(key);
+        var old = Scan().Where(li => li.Block == block && li.Tokens.Count > 0 && KeyMatches(li.Tokens, k)).Select(li => li.Index).ToList();
+        int at = old.Count > 0 ? old[0] : -1;
+        string indent = at >= 0 ? Indent(_lines[at]) : "";
+        for (int i = old.Count - 1; i >= 0; i--) _lines.RemoveAt(old[i]);
+        for (int i = 0; i < values.Count; i++)
+        {
+            if (at >= 0) _lines.Insert(at + i, indent + key + " " + values[i]);
+            else Insert(block, key + " " + values[i], k[0]);
+        }
+    }
+
     private static string Indent(string line) => line[..(line.Length - line.TrimStart().Length)];
 
     /// <summary>Inserts a new line into a block next to related lines (creating the block if needed).</summary>
@@ -158,7 +181,7 @@ public sealed class ConfigDocument
             // After the last plain setting (before bindings, modes and the bar), or after the header comment.
             var nonSettings = new HashSet<string>
             {
-                "bindsym", "bindcode", "mode", "bar", "exec", "exec_always", "for_window", "assign", "no_focus",
+                "bindsym", "bindcode", "mode", "bar", "dock", "exec", "exec_always", "for_window", "assign", "no_focus",
                 "ignore", "workspace", "include", "}",
             };
             int lastSetting = -1;
@@ -172,16 +195,16 @@ public sealed class ConfigDocument
         var (start, end) = FindBlock(block);
         if (start < 0)
         {
-            if (block == "bar.colors")
+            if (block is "bar.colors" or "dock.colors")
             {
-                Insert("bar", "colors {", "colors");
+                Insert(block[..block.IndexOf('.')], "colors {", "colors");
                 (start, end) = FindBlock(block);
                 _lines.Insert(start + 1, "    }");
                 (start, end) = FindBlock(block);
             }
             else
             {
-                string header = block == "bar" ? "bar {" : block.StartsWith("mode:", StringComparison.Ordinal) ? $"mode \"{block[5..]}\" {{" : block + " {";
+                string header = block is "bar" or "dock" ? block + " {" : block.StartsWith("mode:", StringComparison.Ordinal) ? $"mode \"{block[5..]}\" {{" : block + " {";
                 if (_lines.Count > 0 && _lines[^1].Trim().Length > 0) _lines.Add("");
                 _lines.Add(header);
                 _lines.Add("}");
@@ -192,7 +215,7 @@ public sealed class ConfigDocument
         _lines.Insert(end, indent + text);
     }
 
-    private static int BlockDepth(string block) => block == "bar.colors" ? 2 : 1;
+    private static int BlockDepth(string block) => block.EndsWith(".colors", StringComparison.Ordinal) ? 2 : 1;
 
     private int FirstContentLine()
     {

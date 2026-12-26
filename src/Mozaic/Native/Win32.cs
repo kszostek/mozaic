@@ -209,6 +209,17 @@ internal struct BITMAPINFOHEADER
 }
 
 [StructLayout(LayoutKind.Sequential)]
+internal struct WINDOWPLACEMENT
+{
+    public uint length;
+    public uint flags;
+    public uint showCmd;
+    public POINT ptMinPosition;
+    public POINT ptMaxPosition;
+    public RECT rcNormalPosition;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 internal struct TRACKMOUSEEVENT
 {
     public uint cbSize;
@@ -229,7 +240,7 @@ internal static class C
         WM_LBUTTONDBLCLK = 0x0203, WM_RBUTTONDOWN = 0x0204, WM_RBUTTONUP = 0x0205, WM_MBUTTONDOWN = 0x0207,
         WM_MBUTTONUP = 0x0208, WM_MOUSEWHEEL = 0x020A, WM_MOUSEHWHEEL = 0x020E, WM_POWERBROADCAST = 0x0218,
         WM_DISPLAYCHANGE = 0x007E, WM_DPICHANGED = 0x02E0, WM_WTSSESSION_CHANGE = 0x02B1, WM_MOUSELEAVE = 0x02A3,
-        WM_NULL = 0x0000, WM_APP = 0x8000, WM_USER = 0x0400, WM_GETMINMAXINFO = 0x0024, WM_ACTIVATEAPP = 0x001C;
+        WM_NULL = 0x0000, WM_APP = 0x8000, WM_USER = 0x0400, WM_GETMINMAXINFO = 0x0024, WM_ACTIVATEAPP = 0x001C, WM_CONTEXTMENU = 0x007B;
 
     // Window styles
     public const uint WS_OVERLAPPED = 0x00000000, WS_POPUP = 0x80000000, WS_CHILD = 0x40000000, WS_MINIMIZE = 0x20000000,
@@ -249,6 +260,7 @@ internal static class C
     // ShowWindow
     public const int SW_HIDE = 0, SW_SHOWNORMAL = 1, SW_SHOWMINIMIZED = 2, SW_MAXIMIZE = 3, SW_SHOWNOACTIVATE = 4,
         SW_SHOW = 5, SW_MINIMIZE = 6, SW_SHOWMINNOACTIVE = 7, SW_SHOWNA = 8, SW_RESTORE = 9;
+    public const uint WPF_RESTORETOMAXIMIZED = 2, WPF_ASYNCWINDOWPLACEMENT = 4;
 
     // SetWindowPos
     public const uint SWP_NOSIZE = 0x0001, SWP_NOMOVE = 0x0002, SWP_NOZORDER = 0x0004, SWP_NOREDRAW = 0x0008,
@@ -310,7 +322,7 @@ internal static class C
 
     // Menus
     public const uint MF_STRING = 0, MF_SEPARATOR = 0x800, MF_CHECKED = 8, MF_GRAYED = 1, MF_DISABLED = 2;
-    public const uint TPM_RIGHTBUTTON = 2, TPM_RETURNCMD = 0x100, TPM_BOTTOMALIGN = 0x20, TPM_NONOTIFY = 0x80;
+    public const uint TPM_RIGHTBUTTON = 2, TPM_RETURNCMD = 0x100, TPM_BOTTOMALIGN = 0x20, TPM_CENTERALIGN = 4, TPM_NONOTIFY = 0x80;
 
     // DrawText
     public const uint DT_LEFT = 0, DT_CENTER = 1, DT_RIGHT = 2, DT_VCENTER = 4, DT_SINGLELINE = 0x20,
@@ -397,6 +409,14 @@ internal static unsafe partial class User32
     [LibraryImport(Dll, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+
+    [LibraryImport(Dll)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetWindowPlacement(IntPtr hwnd, WINDOWPLACEMENT* placement);
+
+    [LibraryImport(Dll)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SetWindowPlacement(IntPtr hwnd, WINDOWPLACEMENT* placement);
 
     [LibraryImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -590,6 +610,10 @@ internal static unsafe partial class User32
 
     [LibraryImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool EndMenu();
+
+    [LibraryImport(Dll)]
+    [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool DestroyMenu(IntPtr menu);
 
     [LibraryImport(Dll)]
@@ -698,6 +722,9 @@ internal static unsafe partial class Kernel32
     [LibraryImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool TerminateProcess(IntPtr process, uint exitCode);
+
+    [LibraryImport(Dll)]
+    public static partial uint GetProcessId(IntPtr process);
 
     [LibraryImport(Dll)]
     public static partial uint GetCurrentThreadId();

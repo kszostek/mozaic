@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -22,6 +23,7 @@
     <Compile Include="..\Shared\IpcProtocol.cs" Link="Shared\IpcProtocol.cs" />
     <Compile Include="..\Shared\Localization.cs" Link="Shared\Localization.cs" />
     <Compile Include="..\Shared\KeyboardModel.cs" Link="Shared\KeyboardModel.cs" />
+    <Compile Include="..\Shared\TaskbarPins.cs" Link="Shared\TaskbarPins.cs" />
     <Resource Include="..\Mozaic\mozaic.ico" Link="mozaic.ico" />
   </ItemGroup>
 

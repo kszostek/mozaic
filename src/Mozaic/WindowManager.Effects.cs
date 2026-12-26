@@ -26,8 +26,17 @@ internal sealed partial class WindowManager
         _cheatsheet = new Cheatsheet(this);
         InputHooks.OnModifierHeld = held => _lines.SetModifierHeld(held);
         _perf = new PerfMonitor();
-        _perf.Updated += () => { foreach (var b in _bars.Values) b.RefreshGraphs(audio: false); };
-        _perf.AudioUpdated += () => { foreach (var b in _bars.Values) b.RefreshGraphs(audio: true); };
+        _perf.Updated += () =>
+        {
+            foreach (var b in _bars.Values) b.RefreshGraphs(audio: false);
+            _dock.RefreshGraphs();
+        };
+        _perf.AudioUpdated += () =>
+        {
+            foreach (var b in _bars.Values) b.RefreshGraphs(audio: true);
+            _dock.RefreshGraphs();
+        };
+        _dock = new DockManager(this);
         ConfigureGraphs();
     }
 
@@ -44,12 +53,28 @@ internal sealed partial class WindowManager
 
     public PerfMonitor Perf => _perf;
 
-    /// <summary>Starts the samplers for the bar's graphs (restarts them only when the graph settings changed).</summary>
+    private DockManager _dock = null!;
+
+    public DockManager Dock => _dock;
+
+    public bool IsDetached(IntPtr hwnd) => _detached.ContainsKey(hwnd);
+
+    /// <summary>The dock or the taskbar was shown or hidden: the windows get a different area.</summary>
+    public void OnDockChanged()
+    {
+        ConfigureGraphs();
+        RefreshOutputs();
+        RequestApply();
+    }
+
+    /// <summary>Starts the samplers for the graphs of the bar and the dock (again only when their settings changed).</summary>
     private void ConfigureGraphs()
     {
         var bar = Config.Bar;
-        var kinds = bar == null || bar.Mode == "invisible" ? new List<string>() : bar.Graphs;
-        int interval = bar?.GraphInterval ?? 1000, capacity = Math.Max(10, (bar?.GraphWidth ?? 150) / 2);
+        bool onBar = bar != null && bar.Mode != "invisible" && bar.Graphs.Count > 0, onDock = _dock.Enabled && Config.Dock.ShowsGraphs;
+        var kinds = (onBar ? bar!.Graphs : new List<string>()).Union(onDock ? Config.Dock.Graphs : new List<string>()).ToList();
+        int width = Math.Max(onBar ? bar!.GraphWidth : 0, onDock ? Config.Dock.GraphWidth : 0);
+        int interval = bar?.GraphInterval ?? 1000, capacity = Math.Max(10, width / 2);
         var key = string.Join(',', kinds) + "|" + interval + "|" + capacity;
         if (key == _graphsKey) return;
         _graphsKey = key;

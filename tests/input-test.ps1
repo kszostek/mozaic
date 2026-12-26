@@ -62,6 +62,7 @@ set $mod Alt
 floating_modifier $mod
 tiling_drag on
 gaps inner 10
+dock off
 bindsym $mod+Shift+F8 workspace 1
 bindsym $mod+Shift+F9 focus right
 bindsym $mod+Shift+F10 focus left

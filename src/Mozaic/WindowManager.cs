@@ -39,6 +39,7 @@ internal sealed partial class WindowManager
     private CommandExecutor _exec = null!;
     private HiddenRegistry _hidden = null!;
     private StateStore _state = null!;
+    private PlacementStore _placements = null!;
     private Launcher? _launcher;
     private nuint _displayTimer;
     private bool _stopping;
@@ -73,6 +74,8 @@ internal sealed partial class WindowManager
         Directory.CreateDirectory(Options.DataDir);
         _hidden = new HiddenRegistry(Path.Combine(Options.DataDir, "hidden-windows.txt"));
         _state = new StateStore(Path.Combine(Options.DataDir, "state.json"));
+        _placements = new PlacementStore(Path.Combine(Options.DataDir, "window-positions.txt"));
+        _placements.Load();
 
         LoadConfigFile();
         Tree = new Tree(MakeTreeOptions());
@@ -90,6 +93,7 @@ internal sealed partial class WindowManager
         if (Config.RememberLayout || Options.Restarted) RestoreState(hiddenBefore);
         RecoverHiddenWindows(hiddenBefore);
         ScanWindows();
+        _placements.SaveIfChanged();
         foreach (var o in Tree.Outputs) Tree.EnsureWorkspace(o, PreferredWorkspaceFor(o));
         InitialFocus();
 
@@ -141,6 +145,7 @@ internal sealed partial class WindowManager
             Log.Error($"exit did not finish within {ExitTimeoutMs / 1000} s (stuck at: {_exitStep}); ending the process");
             foreach (var h in hidden)
                 if (User32.IsWindow(h)) User32.ShowWindowAsync(h, C.SW_SHOWNA);
+            _dock.RestoreTaskbar();
             _opacity.ForceOpaqueNow();
             Log.Close();
             Kernel32.TerminateProcess(Kernel32.GetCurrentProcess(), 3);
@@ -155,12 +160,19 @@ internal sealed partial class WindowManager
         _stopping = true;
         Log.Info(restart ? "restarting" : "exiting");
         StartExitWatchdog(restart);
+        ExitStep("closing the open menu");
+        PopupMenu.CloseForGood();
         if (!restart)
         {
             // First what matters most: no window may stay hidden (asynchronous, cannot block).
             ExitStep("showing hidden windows");
             foreach (var mw in _windows.Values.Concat(_detached.Values.Select(d => d.Window)))
                 if (mw.HiddenByUs && User32.IsWindow(mw.Hwnd)) User32.ShowWindowAsync(mw.Hwnd, C.SW_SHOWNA);
+            // Then every window goes back to where it was before Mozaic (asynchronous too).
+            ExitStep("putting the windows back where they were");
+            if (Config.RestorePositions) Log.Info($"put {_placements.RestoreAll()} window(s) back where they were before Mozaic");
+            ExitStep("bringing the Windows taskbar back");
+            _dock.RestoreTaskbar();
         }
         // Every window back to 100% at once (cannot block); the worker restores the styles later.
         ExitStep("making windows fully visible");
@@ -179,6 +191,7 @@ internal sealed partial class WindowManager
             ExitStep("--test-hang-on-exit");
             Thread.Sleep(Timeout.Infinite);
         }
+        bool handedOver = restart;
         ExitStep("restoring window borders and corners");
         if (restart)
         {
@@ -194,6 +207,7 @@ internal sealed partial class WindowManager
             }
             catch (Exception e)
             {
+                handedOver = false;
                 Log.Error("restart failed, showing all windows", e);
                 ResetDecorations(showHidden: true);
                 _hidden.Delete();
@@ -203,12 +217,14 @@ internal sealed partial class WindowManager
         {
             ResetDecorations(showHidden: true);
             _hidden.Delete();
+            _placements.Delete();
         }
         ExitStep("making windows opaque again");
         DestroyEffects(1500);
         ExitStep("removing the tray icon");
         _tray?.Dispose();
         ExitStep("closing Mozaic's own windows");
+        _dock.Stop(keepTaskbarHidden: handedOver);
         foreach (var b in _bars.Values) b.Destroy();
         _bars.Clear();
         _tabs.DestroyAll();
@@ -243,6 +259,9 @@ internal sealed partial class WindowManager
             foreach (var mw in _windows.Values)
                 if (mw.HiddenByUs && User32.IsWindow(mw.Hwnd)) User32.ShowWindowAsync(mw.Hwnd, C.SW_SHOWNA);
             _hidden.Delete();
+            _dock?.RestoreTaskbar();
+            if (Config.RestorePositions) _placements?.RestoreAll();
+            _placements?.Delete();
             if (_opacity != null)
             {
                 foreach (var mw in _windows.Values) ResetOpacity(mw);
@@ -360,6 +379,7 @@ internal sealed partial class WindowManager
         Tree.Options = MakeTreeOptions();
         SetMode("default");
         ApplyConfigToHooks();
+        _dock.ForgetPins();
         RefreshOutputs();
         foreach (var mw in _windows.Values)
         {
@@ -470,6 +490,7 @@ internal sealed partial class WindowManager
     {
         var mons = Monitors.Enumerate();
         if (mons.Count == 0) return;
+        _dock.Configure();
         foreach (var m in mons)
         {
             var o = Tree.Outputs.FirstOrDefault(x => x.Name == m.Name);
@@ -492,12 +513,16 @@ internal sealed partial class WindowManager
             Tree.RemoveOutput(o);
         }
         Tree.SortOutputs();
+        (Rect Bounds, Rect WorkArea)? MonitorOf(Node o) => mons.Find(m => m.Name == o.Name) is { } m ? (m.Bounds, m.WorkArea) : null;
         foreach (var o in Tree.Outputs)
         {
+            // The dock's strip at the bottom belongs to it; what the hidden taskbar had is free again.
+            if (MonitorOf(o) is { } mon) o.WorkArea = _dock.WorkArea(o, mon.Bounds, mon.WorkArea);
             o.LayoutArea = ComputeLayoutArea(o);
             Tree.EnsureWorkspace(o, PreferredWorkspaceFor(o));
         }
         SyncBars();
+        _dock.SyncOutputs(MonitorOf);
         foreach (var mw in _windows.Values) mw.LastTarget = null;
     }
 
@@ -568,6 +593,7 @@ internal sealed partial class WindowManager
         _windows[snap.Hwnd] = mw;
         InputHooks.ManagedHandles[snap.Hwnd] = 0;
         _pendingChecks.Remove(snap.Hwnd);
+        _placements.Remember(snap.Hwnd, snap.Pid, snap.ClassName);
         WindowOps.UpdateFrameInsets(mw);
         if (User32.IsZoomed(snap.Hwnd))
         {
@@ -750,6 +776,7 @@ internal sealed partial class WindowManager
 
     public void OnWindowFlash(IntPtr hwnd)
     {
+        _dock.OnFlash(hwnd);
         if (!_windows.TryGetValue(hwnd, out var mw) || Tree.FocusedWindow == mw.Node) return;
         mw.Node.Urgent = true;
         RequestApply();
@@ -766,6 +793,7 @@ internal sealed partial class WindowManager
     private void OnWinEvent(uint ev, IntPtr hwnd)
     {
         if (_stopping) return;
+        _dock.OnWinEvent(ev, hwnd);
         _windows.TryGetValue(hwnd, out var mw);
         switch (ev)
         {
@@ -801,6 +829,7 @@ internal sealed partial class WindowManager
 
             case C.EVENT_OBJECT_DESTROY:
                 if (mw != null) Unmanage(mw, "destroyed");
+                _placements.Forget(hwnd);
                 _detached.Remove(hwnd);
                 _pendingChecks.Remove(hwnd);
                 break;
@@ -935,7 +964,10 @@ internal sealed partial class WindowManager
     }
 
     /// <summary>Opens MozaicSettings.exe (next to Mozaic.exe, or the development build).</summary>
-    public void OpenSettings()
+    public void OpenSettings() => OpenSettings(null);
+
+    /// <param name="page">Page to open ("dock"), or null for the first one.</param>
+    public void OpenSettings(string? page)
     {
         var path = FindSettingsExe();
         if (path == null)
@@ -952,6 +984,11 @@ internal sealed partial class WindowManager
             {
                 psi.ArgumentList.Add("--instance");
                 psi.ArgumentList.Add(Options.Instance);
+            }
+            if (page != null)
+            {
+                psi.ArgumentList.Add("--page");
+                psi.ArgumentList.Add(page);
             }
             Process.Start(psi);
         }

@@ -17,6 +17,13 @@ internal sealed class AppOptions
     public string? TestWindowTitle { get; private set; }
     /// <summary>Test only: exiting gets stuck halfway, to check that the exit watchdog still ends the process.</summary>
     public bool TestHangOnExit { get; private set; }
+    /// <summary>Test only: the dock takes over the taskbar and the notification area although --manage-only is set.
+    /// For a separate desktop with its own taskbar, never for the real one.</summary>
+    public bool TestShell { get; private set; }
+    /// <summary>Draws the dock into a picture instead of running.</summary>
+    public string? RenderDockPath { get; private set; }
+    public double RenderDockMouse { get; private set; } = -1;
+    public string? RenderWallpaper { get; private set; }
     public bool ShowHelp { get; private set; }
     public bool Replace { get; private set; }
 
@@ -53,6 +60,10 @@ internal sealed class AppOptions
                 case "--manage-only": o.ManageOnly = new Regex(Next(), RegexOptions.CultureInvariant); break;
                 case "--test-window": o.TestWindowTitle = Next(); break;
                 case "--test-hang-on-exit": o.TestHangOnExit = true; break;
+                case "--test-shell": o.TestShell = true; break;
+                case "--render-dock": o.RenderDockPath = Path.GetFullPath(Next()); break;
+                case "--wallpaper": o.RenderWallpaper = Path.GetFullPath(Next()); break;
+                case "--mouse": o.RenderDockMouse = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "-h": case "--help": case "/?": o.ShowHelp = true; break;
                 default: throw new ArgumentException($"unknown option '{a}'");
             }
@@ -73,6 +84,7 @@ Usage: Mozaic.exe [options]
       --no-tray         No notification-area icon
       --instance <name> Run an isolated instance (own pipe, state and log)
       --manage-only <regex>  Only manage windows whose title matches (testing)
+      --render-dock <png>    Draw the dock into a picture, without starting (--mouse 0..1: hover there)
 
 Control a running instance with mozaic-msg.exe, e.g.:  mozaic-msg workspace 3
 """;

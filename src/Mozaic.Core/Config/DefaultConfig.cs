@@ -68,6 +68,8 @@ floating_always_on_top yes
 flatten_containers yes
 # Restore the layout after restarting Mozaic (windows that still exist)
 remember_layout yes
+# On exit, put every window back where it was (size and position) before Mozaic
+restore_positions yes
 # New windows split the focused window along its longer side (spiral layout,
 # like the popular i3 "autotiling" script). Off = classic i3 behaviour.
 autotiling no
@@ -259,10 +261,10 @@ bar {
     workspace_icons yes
     # Outline the icons of windows that share a tile
     workspace_groups yes
-    # Performance graphs, in this order: cpu cpufreq cputemp gpu ram net audio
-    # (or none). Each is graph_width pixels wide; the bar gets taller for them
-    # unless "height" is set. Samples every graph_interval ms (audio is faster).
-    graphs cpu cpufreq cputemp gpu ram net audio
+    # Performance graphs live on the dock (below). To have them here too, list
+    # them: cpu cpufreq cputemp gpu ram net audio. Each is graph_width pixels wide.
+    # Samples every graph_interval ms, on the bar and on the dock (audio is faster).
+    graphs none
     graph_width 150
     graph_interval 1000
 
@@ -287,6 +289,41 @@ bar {
         graph_down         #14b8a6
         graph_up           #f59e0b
         graph_audio        #ec4899
+    }
+}
+
+# --- Dock -----------------------------------------------------------------------
+# A glass dock at the bottom instead of the Windows taskbar: Start button, your
+# programs, performance graphs and the notification area. "dock off" = no dock.
+dock {
+    # What to show, left to right
+    groups graphs start apps tray
+    # spread = programs in the middle, graphs and tray at the edges; center = together
+    align spread
+    icon_size 48
+    # Size of the icon under the mouse, in percent (no = icons don't grow)
+    magnify 170
+    # How much the glass is tinted, in percent, and its distance from the edge
+    opacity 55
+    margin 8
+    # Hide the Windows taskbar completely while Mozaic runs
+    hide_taskbar yes
+    # Also show running programs that aren't pinned
+    show_running yes
+    clock yes
+    # output *                  # a dock on every monitor (default: the primary one)
+    # Without "pin" lines the dock shows the programs pinned to the Windows taskbar.
+    # "Pin to dock" in an icon's menu writes them here:
+    # pin "C:\Program Files\Notepad++\notepad++.exe" "Notepad++"
+    # tray_ignore "Some program.exe"
+    graphs cpu cpufreq cputemp gpu ram net audio
+    graph_width 120
+
+    colors {
+        background #0e1624
+        text       #f2f6fc
+        indicator  #5cc8ff
+        urgent     #ff8a3d
     }
 }
 

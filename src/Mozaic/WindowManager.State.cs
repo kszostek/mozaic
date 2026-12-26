@@ -117,6 +117,7 @@ internal sealed partial class WindowManager
             node.Fullscreen = e.TryGetProperty("fullscreen", out var fs) && fs.GetBoolean();
             foreach (var m in e.GetProperty("marks").EnumerateArray()) node.Marks.Add(m.GetString() ?? "");
             _windows[hwnd] = mw;
+            _placements.Remember(hwnd, pid, cls);
             InputHooks.ManagedHandles[hwnd] = 0;
             if (visible) WindowOps.UpdateFrameInsets(mw);
             ApplyCorner(mw);

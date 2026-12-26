@@ -9,7 +9,7 @@ namespace Mozaic.Core.Config;
 /// </summary>
 public static class ConfigParser
 {
-    private enum Block { Top, Mode, Bar, BarColors, Skip }
+    private enum Block { Top, Mode, Bar, BarColors, Dock, DockColors, Skip }
 
     private static readonly HashSet<string> IgnoredDirectives = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -29,6 +29,8 @@ public static class ConfigParser
         if (state.Stack.Count > 1)
             cfg.Errors.Add(new ConfigError(path ?? "<config>", 0, "missing closing '}'"));
         AddImplicitBindings(state);
+        // The same graphs twice would be a waste: they are on the dock unless the bar asks for them.
+        if (cfg.Bar is { GraphsSet: false } bar && cfg.Dock.ShowsGraphs) bar.Graphs.Clear();
         return cfg;
     }
 
@@ -159,6 +161,8 @@ public static class ConfigParser
         }
         if (block == Block.Bar) { ParseBarLine(st, directive, rest, line); return; }
         if (block == Block.BarColors) { ParseBarColor(cfg.Bar!.Colors, directive, rest); return; }
+        if (block == Block.Dock) { ParseDockLine(st, directive, rest, line); return; }
+        if (block == Block.DockColors) { ParseDockColor(cfg.Dock.Colors, directive, rest); return; }
 
         switch (directive)
         {
@@ -182,6 +186,11 @@ public static class ConfigParser
                 if (rest != "{") throw new FormatException("expected: bar {");
                 cfg.Bar ??= new BarConfig();
                 st.Stack.Push((Block.Bar, ""));
+                break;
+
+            case "dock":
+                if (rest == "{") st.Stack.Push((Block.Dock, ""));
+                else cfg.Dock.Enabled = ParseBool(rest);
                 break;
 
             case "font":
@@ -325,6 +334,7 @@ public static class ConfigParser
                 cfg.TilingDrag = rest.Trim().ToLowerInvariant() is not ("off" or "no" or "false" or "disable");
                 break;
             case "remember_layout": cfg.RememberLayout = ParseBool(rest); break;
+            case "restore_positions": cfg.RestorePositions = ParseBool(rest); break;
             case "autotiling": cfg.Autotiling = ParseBool(rest); break;
             case "osd": cfg.Osd = ParseBool(rest); break;
             case "welcome": cfg.Welcome = ParseBool(rest); break;
@@ -656,16 +666,9 @@ public static class ConfigParser
                 bar.WorkspaceMinWidth = Math.Max(0, ParsePx(rest));
                 break;
             case "graphs":
-            {
-                var names = CommandParser.Tokenize(rest).SelectMany(t => t.Split(' ', ',')).Where(t => t.Length > 0)
-                    .Select(t => t.ToLowerInvariant()).ToList();
-                if (names.Count == 1 && names[0] is "none" or "off" or "no") names.Clear();
-                foreach (var n in names)
-                    if (!BarConfig.AllGraphs.Contains(n))
-                        throw new FormatException($"unknown graph '{n}' (use {string.Join(", ", BarConfig.AllGraphs)} or none)");
-                bar.Graphs = names.Distinct().ToList();
+                bar.Graphs = ParseNames(rest, BarConfig.AllGraphs, "graph");
+                bar.GraphsSet = true;
                 break;
-            }
             case "graph_width":
                 bar.GraphWidth = Math.Clamp(ParsePx(rest), 40, 600);
                 break;
@@ -689,6 +692,77 @@ public static class ConfigParser
             default:
                 if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
                 throw new FormatException($"unknown bar directive '{directive}'");
+        }
+    }
+
+    /// <summary>A list of known names ("cpu gpu ram"), or "none".</summary>
+    private static List<string> ParseNames(string rest, string[] known, string what)
+    {
+        var names = CommandParser.Tokenize(rest).SelectMany(t => t.Split(' ', ',')).Where(t => t.Length > 0)
+            .Select(t => t.ToLowerInvariant()).ToList();
+        if (names.Count == 1 && names[0] is "none" or "off" or "no") names.Clear();
+        foreach (var n in names)
+            if (!known.Contains(n))
+                throw new FormatException($"unknown {what} '{n}' (use {string.Join(", ", known)} or none)");
+        return names.Distinct().ToList();
+    }
+
+    private static void ParseDockLine(State st, string directive, string rest, string line)
+    {
+        var dock = st.Cfg.Dock;
+        switch (directive)
+        {
+            case "enabled": dock.Enabled = ParseBool(rest); break;
+            case "groups": dock.Groups = ParseNames(rest, DockConfig.AllGroups, "dock group"); break;
+            case "align":
+                dock.Align = rest.Trim().ToLowerInvariant() switch
+                {
+                    "spread" => "spread",
+                    "center" or "centre" => "center",
+                    _ => throw new FormatException("align must be spread or center"),
+                };
+                break;
+            case "icon_size": dock.IconSize = Math.Clamp(ParsePx(rest), 20, 128); break;
+            case "magnify":
+                dock.Magnify = rest.Trim().ToLowerInvariant() is "no" or "off" or "none"
+                    ? 100
+                    : Math.Clamp(ParsePx(rest.Trim().TrimEnd('%')), 100, 300);
+                break;
+            case "opacity": dock.Opacity = Math.Clamp(ParsePx(rest.Trim().TrimEnd('%')), 0, 100); break;
+            case "margin": dock.Margin = Math.Clamp(ParsePx(rest), 0, 60); break;
+            case "hide_taskbar": dock.HideTaskbar = ParseBool(rest); break;
+            case "show_running": dock.ShowRunning = ParseBool(rest); break;
+            case "clock": dock.Clock = ParseBool(rest); break;
+            case "output": dock.Outputs.Add(rest.Trim()); break;
+            case "pin":
+            {
+                var toks = CommandParser.Tokenize(rest);
+                if (toks.Count == 0 || toks[0].Length == 0) throw new FormatException("expected: pin \"<shortcut, program or app>\" [\"name\"]");
+                dock.Pins.Add(new DockPin(toks[0], toks.Count > 1 ? toks[1] : null));
+                break;
+            }
+            case "tray_ignore": dock.TrayIgnore.AddRange(CommandParser.Tokenize(rest)); break;
+            case "graphs": dock.Graphs = ParseNames(rest, BarConfig.AllGraphs, "graph"); break;
+            case "graph_width": dock.GraphWidth = Math.Clamp(ParsePx(rest), 40, 600); break;
+            case "colors":
+                if (rest != "{") throw new FormatException("expected: colors {");
+                st.Stack.Push((Block.DockColors, ""));
+                break;
+            default:
+                if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
+                throw new FormatException($"unknown dock directive '{directive}'");
+        }
+    }
+
+    private static void ParseDockColor(DockColors c, string directive, string rest)
+    {
+        switch (directive)
+        {
+            case "background": c.Background = ParseColor(rest); break;
+            case "text": c.Text = ParseColor(rest); break;
+            case "indicator": c.Indicator = ParseColor(rest); break;
+            case "urgent": c.Urgent = ParseColor(rest); break;
+            default: throw new FormatException($"unknown dock color '{directive}'");
         }
     }
 

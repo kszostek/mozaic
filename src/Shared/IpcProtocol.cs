@@ -14,7 +14,7 @@ internal static class IpcProtocol
     public static readonly string[] Types =
     {
         "command", "get_tree", "get_workspaces", "get_outputs", "get_marks", "get_binding_modes",
-        "get_binding_state", "get_version", "get_config", "get_windows", "get_candidates", "subscribe", "send_tick",
+        "get_binding_state", "get_version", "get_config", "get_windows", "get_candidates", "get_dock", "subscribe", "send_tick",
     };
 
     private static string Sanitize(string s)

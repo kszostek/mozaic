@@ -12,7 +12,7 @@ internal static class Program
 Usage: mozaic-msg [-t <type>] [-q] [-r] [--instance <name>] [message]
 
 Types: command (default), get_tree, get_workspaces, get_outputs, get_windows, get_marks,
-       get_binding_modes, get_binding_state, get_version, get_config, send_tick, subscribe
+       get_binding_modes, get_binding_state, get_version, get_config, get_dock, send_tick, subscribe
 
 Examples:
   mozaic-msg workspace 3

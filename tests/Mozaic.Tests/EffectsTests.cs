@@ -274,7 +274,8 @@ public class EffectsConfigTests
     {
         var d = ConfigParser.Parse(DefaultConfig.Text);
         Assert.Empty(d.Errors);
-        Assert.Equal(BarConfig.AllGraphs, d.Bar!.Graphs);
+        Assert.Empty(d.Bar!.Graphs); // they are on the dock
+        Assert.Equal(BarConfig.AllGraphs, d.Dock.Graphs);
         Assert.Equal(150, d.Bar.GraphWidth);
         Assert.Equal(1000, d.Bar.GraphInterval);
         Assert.Equal(0xEC4899u, d.Bar.Colors.GraphColors["audio"]);
@@ -298,7 +299,11 @@ public class EffectsConfigTests
         Assert.Equal(0x00FF00u, cfg.Bar.Colors.GraphColors["down"]);
 
         Assert.Empty(ConfigParser.Parse("bar {\n graphs none\n}").Bar!.Graphs);
-        Assert.Equal(BarConfig.AllGraphs, ConfigParser.Parse("bar {\n position top\n}").Bar!.Graphs); // older configs get them
+        // Older configs: on the dock, or on the bar when there is no dock (or one without graphs).
+        Assert.Empty(ConfigParser.Parse("bar {\n position top\n}").Bar!.Graphs);
+        Assert.Equal(BarConfig.AllGraphs, ConfigParser.Parse("bar {\n position top\n}\ndock off").Bar!.Graphs);
+        Assert.Equal(BarConfig.AllGraphs, ConfigParser.Parse("dock {\n groups start apps\n}\nbar {\n position top\n}").Bar!.Graphs);
+        Assert.Equal(new[] { "cpu" }, ConfigParser.Parse("bar {\n graphs cpu\n}").Bar!.Graphs); // both, when asked for
         Assert.Single(ConfigParser.Parse("bar {\n graphs cpu fan\n}").Errors);
         Assert.Equal(10000, ConfigParser.Parse("bar {\n graph_interval 99999\n}").Bar!.GraphInterval);
         Assert.Single(ConfigParser.Parse("bar {\n colors {\n graph_nonsense #fff\n }\n}").Errors);

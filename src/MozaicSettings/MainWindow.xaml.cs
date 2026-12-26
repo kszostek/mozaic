@@ -27,6 +27,7 @@ public partial class MainWindow : Window
         AddNav("general", "", L.T("General"));
         AddNav("appearance", "", L.T("Appearance"));
         AddNav("bar", "", L.T("Bar"));
+        AddNav("dock", "\uE90E", L.T("Dock"));
         AddNav("keys", "", L.T("Keyboard shortcuts"));
         AddNav("rules", "", L.T("Window rules"));
         AddNav("workspaces", "", L.T("Workspaces"));
@@ -78,6 +79,7 @@ public partial class MainWindow : Window
                 "general" => new GeneralPage(),
                 "appearance" => new AppearancePage(),
                 "bar" => new BarPage(),
+                "dock" => new DockPage(_model),
                 "keys" => new KeysPage(_model),
                 "rules" => new RulesPage(_model),
                 "workspaces" => new WorkspacesPage(),

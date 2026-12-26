@@ -127,7 +127,7 @@ internal sealed class Launcher : Win32Window
         "layout splitv", "layout stacking", "layout tabbed", "floating toggle", "sticky toggle", "fullscreen toggle",
         "move position center", "move workspace to output next", "focus output next", "workspace back_and_forth",
         "gaps inner current plus 4", "gaps inner current minus 4", "gaps inner current set 0", "gaps outer current toggle 12",
-        "bar mode toggle", "scratchpad show", "move scratchpad", "kill", "launcher windows",
+        "bar mode toggle", "dock toggle", "taskbar toggle", "scratchpad show", "move scratchpad", "kill", "launcher windows",
     };
 
     private static readonly string[] StartMenuRoots =

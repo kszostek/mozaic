@@ -22,6 +22,19 @@ internal sealed unsafe partial class NetThroughput
     [LibraryImport("iphlpapi.dll")] private static partial uint GetIfTable2(out IntPtr table);
     [LibraryImport("iphlpapi.dll")] private static partial void FreeMibTable(IntPtr table);
     [LibraryImport("iphlpapi.dll")] private static partial uint GetIfEntry2(byte* row);
+    [LibraryImport("iphlpapi.dll")] private static partial uint GetBestInterface(uint address, out uint index);
+
+    /// <summary>What the route to the internet goes through.</summary>
+    public static NetworkKind Connection()
+    {
+        const uint publicAddress = 0x01010101; // 1.1.1.1: only looked up in the routing table, nothing is sent
+        if (GetBestInterface(publicAddress, out uint index) != 0) return NetworkKind.None;
+        var row = stackalloc byte[RowSize];
+        new Span<byte>(row, RowSize).Clear();
+        *(uint*)(row + OffIndex) = index;
+        if (GetIfEntry2(row) != 0) return NetworkKind.Other;
+        return *(int*)(row + OffType) switch { 6 => NetworkKind.Ethernet, 71 => NetworkKind.WiFi, _ => NetworkKind.Other };
+    }
 
     private readonly byte[] _row = new byte[RowSize];
     private List<uint> _adapters = new();
@@ -266,8 +279,9 @@ internal sealed unsafe partial class CpuTemperature : IDisposable
         try
         {
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { ReceiveTimeout = 500, SendTimeout = 500 };
-            var connect = socket.ConnectAsync("127.0.0.1", 8085);
-            if (!connect.Wait(200) || !socket.Connected) return false;
+            // Cancelled rather than abandoned: a task left behind would fail later with nobody looking at it.
+            using var limit = new CancellationTokenSource(200);
+            socket.ConnectAsync(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 8085), limit.Token).AsTask().GetAwaiter().GetResult();
             socket.Send(Encoding.ASCII.GetBytes("GET /data.json HTTP/1.0\r\nHost: localhost\r\nConnection: close\r\n\r\n"));
             using var ms = new MemoryStream();
             var buf = new byte[16384];
@@ -302,7 +316,7 @@ internal sealed unsafe partial class CpuTemperature : IDisposable
             celsius = best;
             return bestRank < int.MaxValue;
         }
-        catch (Exception e) when (e is SocketException or IOException or JsonException or AggregateException or ObjectDisposedException)
+        catch (Exception e) when (e is SocketException or IOException or JsonException or OperationCanceledException or ObjectDisposedException)
         {
             return false;
         }

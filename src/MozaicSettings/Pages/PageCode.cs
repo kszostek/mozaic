@@ -29,6 +29,48 @@ public partial class BarPage : UserControl
     public BarPage() => InitializeComponent();
 }
 
+public partial class DockPage : UserControl
+{
+    private readonly SettingsModel _model;
+
+    public DockPage(SettingsModel model)
+    {
+        InitializeComponent();
+        _model = model;
+    }
+
+    private static DockPinItem? PinFrom(object sender) => (sender as FrameworkElement)?.Tag as DockPinItem;
+
+    private void AddPin_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L.T("Add program"),
+            Filter = L.T("Programs and shortcuts") + "|*.exe;*.lnk;*.url;*.bat;*.cmd|*.*|*.*",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+            DereferenceLinks = false, // a shortcut also carries the arguments and the icon
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) == true) _model.AddDockPin(dlg.FileName);
+    }
+
+    private void TaskbarPins_Click(object sender, RoutedEventArgs e) => _model.UseTaskbarPins();
+
+    private void RemovePin_Click(object sender, RoutedEventArgs e)
+    {
+        if (PinFrom(sender) is { } pin) _model.RemoveDockPin(pin);
+    }
+
+    private void PinUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (PinFrom(sender) is { } pin) _model.MoveDockPin(pin, -1);
+    }
+
+    private void PinDown_Click(object sender, RoutedEventArgs e)
+    {
+        if (PinFrom(sender) is { } pin) _model.MoveDockPin(pin, 1);
+    }
+}
+
 public partial class WorkspacesPage : UserControl
 {
     public WorkspacesPage() => InitializeComponent();

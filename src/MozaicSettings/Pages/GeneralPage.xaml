@@ -70,6 +70,10 @@
                           Description="{l:T 'After restarting Mozaic, windows that still exist return to their places.'}">
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding RememberLayout}" />
             </l:SettingRow>
+            <l:SettingRow Icon="&#xE777;" Title="{l:T Restore window positions on exit}"
+                          Description="{l:T 'When Mozaic exits, every window returns to the size and position it had before.'}">
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding RestorePositions}" />
+            </l:SettingRow>
             <l:SettingRow Icon="&#xE8A7;" Title="{l:T Keep floating windows on top}" Description="{l:T 'Floating windows stay above tiled windows (like i3).'}">
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding FloatingAlwaysOnTop}" />
             </l:SettingRow>

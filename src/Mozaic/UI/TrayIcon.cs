@@ -9,7 +9,7 @@ internal sealed unsafe class TrayIcon : IDisposable
 {
     private const uint Id = 1;
     private const int CmdReload = 1, CmdEdit = 2, CmdLog = 3, CmdPause = 4, CmdAutostart = 5, CmdRestart = 6, CmdExit = 7,
-        CmdLauncher = 8, CmdSettings = 9;
+        CmdLauncher = 8, CmdSettings = 9, CmdShowDock = 10;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     private readonly WindowManager _wm;
@@ -81,7 +81,11 @@ internal sealed unsafe class TrayIcon : IDisposable
     {
         int ev = (int)((long)lParam & 0xFFFF);
         const int WM_CONTEXTMENU = 0x007B;
-        if (ev is WM_CONTEXTMENU or (int)C.WM_RBUTTONUP) ShowMenu();
+        // A right click arrives as both messages; the second one finds the menu open.
+        if (ev is WM_CONTEXTMENU or (int)C.WM_RBUTTONUP)
+        {
+            if (!PopupMenu.IsOpen) ShowMenu();
+        }
         else if (ev is (int)C.NIN_SELECT or (int)C.NIN_KEYSELECT) _wm.OpenSettings();
     }
 
@@ -122,6 +126,7 @@ internal sealed unsafe class TrayIcon : IDisposable
         User32.SetMenuDefaultItem(menu, CmdSettings, 0);
         User32.AppendMenuW(menu, C.MF_STRING, CmdLauncher, L.T("Launch application…"));
         User32.AppendMenuW(menu, C.MF_STRING | (_wm.Paused ? C.MF_CHECKED : 0), CmdPause, L.T("Pause tiling"));
+        if (_wm.Dock.IsHidden) User32.AppendMenuW(menu, C.MF_STRING, CmdShowDock, L.T("Show the dock"));
         User32.AppendMenuW(menu, C.MF_SEPARATOR, 0, null);
         User32.AppendMenuW(menu, C.MF_STRING, CmdReload, L.T("Reload configuration"));
         User32.AppendMenuW(menu, C.MF_STRING, CmdEdit, L.T("Edit configuration file"));
@@ -132,9 +137,7 @@ internal sealed unsafe class TrayIcon : IDisposable
         User32.AppendMenuW(menu, C.MF_STRING, CmdExit, L.T("Exit"));
 
         User32.GetCursorPos(out var pt);
-        User32.SetForegroundWindow(_main.Handle);
-        int cmd = User32.TrackPopupMenu(menu, C.TPM_RIGHTBUTTON | C.TPM_RETURNCMD | C.TPM_NONOTIFY, pt.X, pt.Y, 0, _main.Handle, 0);
-        User32.PostMessageW(_main.Handle, C.WM_NULL, 0, 0);
+        int cmd = PopupMenu.Track(menu, 0, pt.X, pt.Y, _main.Handle);
         User32.DestroyMenu(menu);
         if (cmd != 0) OnMenu(cmd);
         else _wm.RequestFocusSync(false);
@@ -153,6 +156,7 @@ internal sealed unsafe class TrayIcon : IDisposable
             case CmdExit: _wm.Exit(); break;
             case CmdLauncher: _wm.ShowLauncher(LauncherMode.Apps); break;
             case CmdSettings: _wm.OpenSettings(); break;
+            case CmdShowDock: _wm.Dock.Command("show"); break;
         }
         if (cmd is CmdReload or CmdPause or CmdAutostart) _wm.RequestFocusSync(false);
     }

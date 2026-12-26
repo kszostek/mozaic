@@ -3,7 +3,7 @@
 An **i3-style tiling window manager for Windows 11**. It uses i3's tree model, commands and config
 syntax — so your i3 muscle memory (and most of your i3 config) carries over — and adds what you want on
 Windows: mouse-driven tiling, Windows 11 border colors, a layout that survives restarts, a built-in launcher,
-a graphical settings app with a live keyboard cheat sheet, and crash safety.
+a glass dock instead of the taskbar, a graphical settings app with a live keyboard cheat sheet, and crash safety.
 
 ![Mozaic Settings – the shortcut guide](docs/images/settings-guide.png)
 
@@ -62,6 +62,24 @@ uses `cheatsheet` / a plain `exit` elsewhere, Mozaic binds `` $mod+` `` / `` $mo
 - **`$mod` + left-drag** moves any window, **`$mod` + right-drag** resizes it (tiled windows: live resize).
 - Bar: click a workspace to switch, scroll to cycle. Tabs: click to focus, middle-click to close, scroll to switch.
 
+## Dock
+
+![The dock](docs/images/dock.png)
+
+A glass dock takes the place of the Windows taskbar, in separate groups:
+
+- **Performance graphs** – the same as on the bar. Click one for Task Manager.
+- **Start and programs** – the Start button and your programs. Icons grow under the mouse. It starts with the programs
+  pinned to your Windows taskbar and follows them until you change something in the dock (right-click an icon: pin,
+  unpin, move). A light marks running programs, a wider one the active program.
+  Click: start, focus, minimize, or go through its windows. Middle-click: a new window.
+- **Notification area** – the icons of programs that live there, with their own clicks and menus, network, sound
+  (scroll to change the volume), battery and the clock.
+
+The **Windows taskbar is hidden completely** while Mozaic runs, and its space goes to your windows. It returns when
+Mozaic exits, also after an error. If Mozaic is killed from outside, start it again (or restart Explorer) to get it back;
+`taskbar show` shows it at any time. `dock off` in the config keeps the Windows taskbar and shows no dock.
+
 ## Settings app
 
 Everything can be changed without touching the config file — and the file keeps your comments and ordering,
@@ -75,6 +93,7 @@ because the editor changes only the lines it has to.
 | **General** | `$mod` (Alt/Win), terminal, autotiling, focus behaviour, mouse dragging, layout memory, on-screen display |
 | **Appearance** | Gaps, smart gaps, colored Windows 11 borders, focus frame and its rounding, corner style, title bars (icon, rounding, buttons), group lines and their color, fading of unused windows, font, window colors — with a live preview |
 | **Bar** | Position, height, workspace buttons with app icons and tile outlines, performance graphs (which ones, width, update rate, colors), title, status blocks and date format, status program, colors, auto-hide the Windows taskbar |
+| **Dock** | Groups and their arrangement, pinned programs, icon size and magnification, glass tint and colors, graphs, monitor, hiding the Windows taskbar |
 | **Keyboard shortcuts** | Search, add, edit (press the keys to record them), delete; conflicts are marked |
 | **Window rules** | Pick a running window and choose: float, float on every workspace, open on workspace N, don't focus, don't manage, or any commands |
 | **Workspaces** | Names (e.g. `2:web`) and the monitor each workspace lives on |
@@ -100,6 +119,7 @@ desktops.
 |---|---|
 | **Layout survives restarts and crashes** | The tree is saved continuously; `restart`, a crash or relaunch restores it for windows that still exist. |
 | **Never loses a window** | Hidden windows are recorded on disk; if Mozaic is killed, the next start shows them again. Exiting always shows everything, and never leaves Mozaic running: if a window or the shell stops responding while Mozaic exits, it shows the hidden windows and ends after 8 s anyway (the log says what got stuck). |
+| **Puts your desktop back** | The size and position of every window is remembered before Mozaic touches it, and restored when Mozaic exits (`restore_positions`). If Mozaic is killed, the next run still knows the original places. |
 | **Autotiling** | Optional spiral layout: new windows split the focused one along its longer side (the popular i3 add-on, built in). |
 | **No useless nesting** | Split containers left with one child are flattened automatically. |
 | **Windows 11 integration** | Focus shown with the native colored window border, optional square corners, invisible resize borders compensated so gaps are pixel-exact. |
@@ -159,6 +179,7 @@ floating_always_on_top yes
 flatten_containers yes
 tiling_drag on
 remember_layout yes
+restore_positions yes             # windows return to where they were before Mozaic when it exits
 
 bar {
     status_blocks "cpu memory battery disk datetime"
@@ -166,15 +187,34 @@ bar {
     status_command <program>               # or any i3bar-protocol / plain-text status program
     workspace_icons yes
     workspace_groups yes                   # outline the icons of windows that share a tile
-    graphs cpu cpufreq cputemp gpu ram net audio   # performance graphs (or none)
+    graphs none                            # cpu cpufreq cputemp gpu ram net audio; without this line they are on
+                                           # the bar only when the dock shows none
     graph_width 150                        # each graph, pixels at 100%; the bar gets taller (34 px) unless height is set
     graph_interval 1000                    # ms between samples (sound is drawn 15 times a second while it plays)
     # colors { graph_background … graph_text … graph_cpu … graph_cpufreq … graph_cputemp … graph_gpu … graph_ram … graph_down … graph_up … graph_audio … }
     show_title yes
 }
+
+dock {                                     # or: dock off
+    groups graphs start apps tray          # what to show, left to right
+    align spread                           # spread: programs in the middle, the rest at the edges | center
+    icon_size 48
+    magnify 170                            # icon under the mouse in percent, or no
+    opacity 55                             # tint of the glass in percent
+    margin 8                               # distance from the edge of the screen
+    hide_taskbar yes
+    show_running yes                       # also running programs that are not pinned
+    clock yes
+    output *                               # a dock on every monitor (default: the primary one)
+    pin "C:\Program Files\Notepad++\notepad++.exe" "Notepad++"   # none = the programs pinned to the taskbar
+    tray_ignore "Some program.exe"
+    graphs cpu cpufreq cputemp gpu ram net audio
+    graph_width 120
+    # colors { background … text … indicator … urgent … }   # graph colors: those of the bar
+}
 ```
 
-Extra commands: `cheatsheet [show|hide|toggle]` (bound to a key: shown while the key is held), `focus last`, `balance`,
+Extra commands: `dock show|hide|toggle`, `taskbar show|hide|toggle`, `cheatsheet [show|hide|toggle]` (bound to a key: shown while the key is held), `focus last`, `balance`,
 `launcher [apps|windows|commands]`, `settings`, `confirm "question?" <command>`,
 `pause [on|off]`, `retile`, `hotkeys on|off`.
 
@@ -187,6 +227,7 @@ mozaic-msg workspace 3
 mozaic-msg "[process=firefox] move container to workspace 2; workspace 2"
 mozaic-msg -t get_tree
 mozaic-msg -t get_candidates      # every window and why it is / isn't managed
+mozaic-msg -t get_dock            # what the dock shows: programs, tray icons, panels
 mozaic-msg -t subscribe '["window","mode"]'
 ```
 
@@ -217,17 +258,18 @@ releasing Alt/Win never opens a menu bar or the Start menu. To use Win, pick it 
 
 ```
 src/Mozaic.Core      pure logic: i3 tree, layout engine, config + command parsers, lossless config editing
-src/Mozaic           Win32 layer: hooks, window control, sync engine, bar, tabs, OSD, cheat sheet, group lines,
-                     opacity, tray, launcher, IPC
+src/Mozaic           Win32 layer: hooks, window control, sync engine, bar, dock, notification area host, tabs, OSD,
+                     cheat sheet, group lines, opacity, tray, launcher, IPC
 src/MozaicSettings   WPF settings app and keyboard guide
 src/MozaicMsg        mozaic-msg CLI
-src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels)
+src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels, taskbar pins)
 tests/               xUnit tests + live end-to-end tests
 ```
 
 ```powershell
-dotnet test tests/Mozaic.Tests                 # 71 unit tests (tree, layout, group lines, parsers, config editing)
-powershell -File tests\live-test.ps1          # 55 checks against real windows (isolated instance)
+dotnet test tests/Mozaic.Tests                 # 85 unit tests (tree, layout, group lines, parsers, config editing)
+powershell -File tests\live-test.ps1          # 68 checks against real windows (isolated instance)
+powershell -File tests\dock-test.ps1          # 40 checks of the dock: hiding the taskbar, tray icons, crash, exit
 powershell -File tests\input-test.ps1         # hotkeys, cheat sheet, title-bar drag, $mod+drag, edge resize
 ```
 
@@ -235,7 +277,10 @@ The live tests run a separate instance (`--instance test --manage-only ^MZTEST -
 its own test windows and aborts if anything else would be managed. The test windows use Mozaic's own window
 class, so a Mozaic that manages your desktop at the same time ignores them. `input-test.ps1` moves the mouse and
 sends keys for a few seconds; with `-KeysOnly` it skips the mouse part (use that while your own Mozaic is
-running, since a drag could land on one of its windows).
+running, since a drag could land on one of its windows). `dock-test.ps1` runs on a separate, invisible desktop with a
+stand-in for the taskbar (`ShellMock.cs`), so your own taskbar is never touched.
+
+`Mozaic.exe --render-dock dock.png [--mouse 0.4] [--wallpaper file]` draws the dock to a PNG without showing it.
 
 `MozaicSettings.exe --page appearance --render-to page.png [--render-height 2300]` renders a settings page to a
 PNG without opening a window (for documentation and checks).

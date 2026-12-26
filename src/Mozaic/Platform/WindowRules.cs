@@ -38,6 +38,11 @@ internal static class WindowRules
         "OperationStatusWindow", // explorer copy progress
     };
 
+    /// <summary>Windows of the shell itself (desktop, taskbar, Start menu, Task View, …).</summary>
+    public static bool IsSystemClass(string className) => IgnoredClasses.Contains(className);
+
+    public static bool IsSystemProcess(string processName) => IgnoredProcesses.Contains(processName);
+
     /// <summary>Debug/test option: only manage windows whose title matches.</summary>
     public static Regex? ManageOnly { get; set; }
 

@@ -106,12 +106,16 @@ bar {
     position top
     status_blocks "cpu memory datetime"
 }
+dock off
 '@ | Set-Content -Encoding UTF8 $cfg
 Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'Mozaic\instances\test') -ErrorAction SilentlyContinue
 
 $testWindows = @()
 $wm = $null
 try {
+    # Where Windows puts a test window that nobody manages: the place they all have to return to on exit.
+    $ref = Start-Process $exe -ArgumentList '--test-window', '"MZUNMANAGED"' -PassThru
+    $testWindows += $ref
     Write-Host "Starting isolated Mozaic instance..."
     $wm = Start-Process $exe -ArgumentList '--instance', 'test', '--config', "`"$cfg`"", '--manage-only', '^MZTEST', '--no-hotkeys', '--no-tray', '--debug' -PassThru
     Start-Sleep -Seconds 2
@@ -355,7 +359,7 @@ try {
     Write-Host "Exit never leaves the process behind:"
     # A second instance (its own windows: MZHANG*) whose exit gets stuck on purpose.
     $hcfg = Join-Path $tmp 'hang-config'
-    "set `$mod Alt`nwelcome no" | Set-Content -Encoding UTF8 $hcfg
+    "set `$mod Alt`nwelcome no`ndock off" | Set-Content -Encoding UTF8 $hcfg
     Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'Mozaic\instances\hang') -ErrorAction SilentlyContinue
     $hang = Start-Process $exe -ArgumentList '--instance', 'hang', '--config', "`"$hcfg`"", '--manage-only', '^MZHANG', '--no-hotkeys', '--no-tray', '--test-hang-on-exit' -PassThru
     Start-Sleep -Seconds 2
@@ -389,6 +393,10 @@ finally {
         Check 'exit shows hidden windows again' ($hidden.Count -eq 0) "$($hidden.Count) hidden"
         $translucent = @($testWindows | Where-Object { -not $_.HasExited -and $_.MainWindowHandle -ne 0 -and [MzTest.Win]::Alpha($_.MainWindowHandle) -ne 255 })
         Check 'exit leaves every window opaque' ($translucent.Count -eq 0) "$($translucent.Count) translucent"
+        $places = @($testWindows | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Refresh(); $_ } | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -notlike 'MZHANG*' } | ForEach-Object {
+            $r = New-Object MzTest.Win+RECT; [MzTest.Win]::GetWindowRect($_.MainWindowHandle, [ref]$r) | Out-Null
+            "$($r.Left),$($r.Top),$($r.Right),$($r.Bottom)" })
+        Check 'exit puts the windows back where they were' ($places.Count -ge 3 -and @($places | Select-Object -Unique).Count -eq 1) ($places -join ' | ')
         foreach ($p in $testWindows) { if (-not $p.HasExited) { $p.Kill() } }
         Get-Process Mozaic -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.MainWindowTitle -like 'MZTEST*' } | Stop-Process -Force -ErrorAction SilentlyContinue
     }

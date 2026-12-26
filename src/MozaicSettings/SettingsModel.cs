@@ -14,7 +14,7 @@ public sealed record Option(string Value, string Label);
 /// View model of the whole config. Every property reads from and writes straight into the
 /// <see cref="ConfigDocument"/>, so comments and unknown lines in the file are preserved.
 /// </summary>
-public sealed class SettingsModel : Observable
+public sealed partial class SettingsModel : Observable
 {
     private bool _dirty;
     private string _selectedMode = "default";
@@ -215,6 +215,7 @@ public sealed class SettingsModel : Observable
     public bool TilingDrag { get => Parsed.TilingDrag; set => SetRaw("tiling_drag", value ? "on" : "off"); }
     public bool FloatingModifier { get => Parsed.FloatingModifier != null; set => SetRaw("floating_modifier", value ? "$mod" : null); }
     public bool RememberLayout { get => GetBool("remember_layout", true); set => SetBool("remember_layout", value); }
+    public bool RestorePositions { get => GetBool("restore_positions", true); set => SetBool("restore_positions", value); }
     public bool FlattenContainers { get => GetBool("flatten_containers", true); set => SetBool("flatten_containers", value); }
     public bool FloatingAlwaysOnTop { get => GetBool("floating_always_on_top", true); set => SetBool("floating_always_on_top", value); }
     public bool Osd { get => GetBool("osd", true); set => SetBool("osd", value); }
@@ -590,6 +591,8 @@ public sealed class SettingsModel : Observable
         {
             _outputs = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(DockOutputOptions));
+            OnPropertyChanged(nameof(DockOutput));
         }
     }
 
@@ -664,6 +667,8 @@ public sealed class SettingsModel : Observable
             foreach (var ws in Parsed.WorkspaceOrder)
                 Workspaces.Add(new WorkspaceItem(this, null, ws, outputs.FirstOrDefault(o => o.Workspace == ws).Outputs));
         }
+
+        RebuildDockPins();
 
         ClientColors = new List<ClientColorModel>
         {

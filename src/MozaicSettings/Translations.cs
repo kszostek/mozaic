@@ -366,5 +366,44 @@ internal static partial class L
         A("dialog", "okno dialogowe");
         A("not resizable", "bez zmiany rozmiaru");
         A("always on top", "zawsze na wierzchu");
+
+        // ---- Dock
+        A("Dock", "Dock");
+        A("A glass dock at the bottom of the screen instead of the Windows taskbar: your programs, performance graphs and the notification area.",
+            "Szklany dock na dole ekranu zamiast paska zadań Windows: Twoje programy, wykresy wydajności i zasobnik systemowy.");
+        A("Hide the Windows taskbar", "Ukryj pasek zadań Windows");
+        A("Completely, while Mozaic runs. It comes back when Mozaic exits.", "Całkowicie, gdy Mozaic działa. Wraca po zamknięciu Mozaica.");
+        A("Start button", "Przycisk Start");
+        A("Programs", "Programy");
+        A("Notification area (icons of running programs, network, sound)", "Zasobnik (ikony działających programów, sieć, dźwięk)");
+        A("Clock", "Zegar");
+        A("Arrangement", "Ułożenie");
+        A("Programs in the middle, the rest at the edges", "Programy na środku, reszta przy krawędziach");
+        A("Everything together in the middle", "Wszystko razem na środku");
+        A("Primary monitor", "Monitor główny");
+        A("All monitors", "Wszystkie monitory");
+        A("Running programs", "Działające programy");
+        A("Also show running programs that are not pinned.", "Pokazuj też działające programy, które nie są przypięte.");
+        A("Pinned programs", "Przypięte programy");
+        A("Same as the Windows taskbar", "Takie jak na pasku Windows");
+        A("The dock shows the programs pinned to the Windows taskbar. Changing anything here gives it a list of its own.",
+            "Dock pokazuje programy przypięte do paska zadań Windows. Po dowolnej zmianie tutaj dostanie własną listę.");
+        A("The dock has its own list, independent of the Windows taskbar.", "Dock ma własną listę, niezależną od paska zadań Windows.");
+        A("Programs and shortcuts", "Programy i skróty");
+        A("Look", "Wygląd");
+        A("Icon size", "Rozmiar ikon");
+        A("Magnification", "Powiększanie");
+        A("Size of the icon under the mouse. 100% = icons do not grow.", "Rozmiar ikony pod myszą. 100% = ikony się nie powiększają.");
+        A("Tint of the glass", "Przyciemnienie szkła");
+        A("0% = clear glass, 100% = solid color.", "0% = przezroczyste szkło, 100% = jednolity kolor.");
+        A("Distance from the edge of the screen", "Odległość od krawędzi ekranu");
+        A("Glass", "Szkło");
+        A("Light under running programs", "Światełko pod działającymi programami");
+        A("Wants attention", "Wymaga uwagi");
+        A("The colors and the update interval are shared with the graphs of the bar (page Bar).",
+            "Kolory i częstość odświeżania są wspólne z wykresami na pasku (strona Pasek).");
+        A("Restore window positions on exit", "Przywracaj pozycje okien przy wyjściu");
+        A("When Mozaic exits, every window returns to the size and position it had before.",
+            "Po zamknięciu Mozaica każde okno wraca do rozmiaru i położenia, które miało wcześniej.");
     }
 }

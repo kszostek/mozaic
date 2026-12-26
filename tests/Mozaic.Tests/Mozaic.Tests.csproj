@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +28,7 @@
     <!-- Shared between Mozaic and the settings app (keyboard labels for the guide and the cheat sheet). -->
     <Compile Include="..\..\src\Shared\KeyboardModel.cs" Link="Shared\KeyboardModel.cs" />
     <Compile Include="..\..\src\Shared\Localization.cs" Link="Shared\Localization.cs" />
+    <Compile Include="..\..\src\Shared\TaskbarPins.cs" Link="Shared\TaskbarPins.cs" />
   </ItemGroup>
 
 </Project>

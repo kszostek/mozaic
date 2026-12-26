@@ -3,6 +3,7 @@ using System.Text;
 using Mozaic.Ipc;
 using Mozaic.Native;
 using Mozaic.Platform;
+using Mozaic.UI;
 
 namespace Mozaic;
 
@@ -41,6 +42,7 @@ internal static unsafe class Program
         WindowRules.ManageOnly = opts.ManageOnly;
 
         if (opts.DryRun) return DryRun.Run(opts);
+        if (opts.RenderDockPath != null) return DockPicture.Run(opts);
 
         string mutexName = @"Local\Mozaic" + (opts.Instance.Length > 0 ? "-" + opts.Instance : "");
         using var mutex = new Mutex(false, mutexName);

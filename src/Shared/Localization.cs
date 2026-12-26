@@ -134,5 +134,39 @@ internal static partial class L
 
         // ---- Bar graphs
         ["no sensor"] = "brak czujnika",
+
+        // ---- Dock
+        ["Processor usage"] = "Użycie procesora",
+        ["Processor frequency"] = "Częstotliwość procesora",
+        ["Processor temperature"] = "Temperatura procesora",
+        ["Graphics card usage"] = "Użycie karty graficznej",
+        ["Memory usage"] = "Użycie pamięci",
+        ["Network: download and upload"] = "Sieć: pobieranie i wysyłanie",
+        ["Sound"] = "Dźwięk",
+        ["No sound device"] = "Brak urządzenia dźwiękowego",
+        ["Sound off"] = "Dźwięk wyłączony",
+        ["Volume: {0}%"] = "Głośność: {0}%",
+        ["Battery: {0}%"] = "Bateria: {0}%",
+        ["Connected"] = "Połączono",
+        ["Not connected"] = "Brak połączenia",
+        ["Open"] = "Otwórz",
+        ["New window"] = "Nowe okno",
+        ["Close window"] = "Zamknij okno",
+        ["Close all windows"] = "Zamknij wszystkie okna",
+        ["Pin to the dock"] = "Przypnij do docka",
+        ["Unpin from the dock"] = "Odepnij od docka",
+        ["Move left"] = "Przesuń w lewo",
+        ["Move right"] = "Przesuń w prawo",
+        ["Dock settings…"] = "Ustawienia docka…",
+        ["Task Manager"] = "Menedżer zadań",
+        ["Show the Windows taskbar"] = "Pokaż pasek zadań Windows",
+        ["Hide the dock"] = "Ukryj dock",
+        ["Show the dock"] = "Pokaż dock",
+        ["The dock is hidden. To bring it back: \"Show the dock\" in Mozaic's menu, or the command: dock show"] =
+            "Dock jest ukryty. Aby go przywrócić: „Pokaż dock” w menu Mozaica albo polecenie: dock show",
+        ["Sound settings"] = "Ustawienia dźwięku",
+        ["Volume mixer"] = "Mikser głośności",
+        ["Network settings"] = "Ustawienia sieci",
+        ["The configuration could not be saved: {0}"] = "Nie udało się zapisać konfiguracji: {0}",
     };
 }

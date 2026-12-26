@@ -110,6 +110,7 @@ internal sealed partial class WindowManager
         UpdateFocusFrame();
         UpdateEffects();
         PersistHidden();
+        _placements.SaveIfChanged();
         _state.ScheduleSave(this);
     }
 
@@ -273,21 +274,20 @@ internal sealed partial class WindowManager
     {
         foreach (var (o, bar) in _bars)
         {
-            bool fullscreen = false;
-            if (o.CurrentWorkspace != null)
-            {
-                foreach (var w in Tree.WindowsIn(o.CurrentWorkspace))
-                {
-                    if (w.Fullscreen || (w.Tag is ManagedWindow m && (m.NativeFullscreen || m.NativeMaximized) && w.Visible))
-                    {
-                        fullscreen = true;
-                        break;
-                    }
-                }
-            }
-            bar.SetShown(!fullscreen);
+            bar.SetShown(!IsCovered(o));
             bar.Invalidate();
         }
+        foreach (var o in Tree.Outputs) _dock.SetManagedFullscreen(o, IsCovered(o));
+        _dock.ScheduleRefresh();
+    }
+
+    /// <summary>A fullscreen or maximized window hides the bar and the dock of its monitor.</summary>
+    private bool IsCovered(Node output)
+    {
+        if (output.CurrentWorkspace == null) return false;
+        foreach (var w in Tree.WindowsIn(output.CurrentWorkspace))
+            if (w.Fullscreen || (w.Tag is ManagedWindow m && (m.NativeFullscreen || m.NativeMaximized) && w.Visible)) return true;
+        return false;
     }
 
     public void InvalidateBars()
@@ -378,7 +378,7 @@ internal sealed partial class WindowManager
         mw.EnforceTimer = Dispatcher.SetTimeout(30, () =>
         {
             mw.EnforceTimer = 0;
-            if (!_windows.ContainsKey(mw.Hwnd) || mw.InMoveSize || !mw.Node.Visible || mw.HiddenByUs) return;
+            if (_stopping || !_windows.ContainsKey(mw.Hwnd) || mw.InMoveSize || !mw.Node.Visible || mw.HiddenByUs) return;
             if (mw.NativeMaximized || mw.NativeFullscreen) return;
             if (mw.LastTarget is Rect t) WindowOps.Place(mw, t);
         });

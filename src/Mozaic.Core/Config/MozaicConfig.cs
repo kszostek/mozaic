@@ -77,6 +77,8 @@ public sealed class BarConfig
     public static readonly string[] AllGraphs = { "cpu", "cpufreq", "cputemp", "gpu", "ram", "net", "audio" };
     /// <summary>Performance graphs on the bar, left to right (empty = none).</summary>
     public List<string> Graphs { get; set; } = new(AllGraphs);
+    /// <summary>The config lists the bar's graphs itself. Without that they are on the dock when it shows graphs.</summary>
+    public bool GraphsSet { get; set; }
     /// <summary>Width of one graph, in pixels at 100% scaling.</summary>
     public int GraphWidth { get; set; } = 150;
     /// <summary>How often the performance graphs take a sample, in milliseconds (the audio graph is faster).</summary>
@@ -130,6 +132,9 @@ public sealed class MozaicConfig
     /// <summary>The bar configuration, or null when the config has no bar block.</summary>
     public BarConfig? Bar { get; set; }
 
+    /// <summary>The dock at the bottom (on unless the config says "dock off").</summary>
+    public DockConfig Dock { get; } = new();
+
     // ---- Windows-specific extensions
     public bool WindowBorderColors { get; set; } = true;
     public string CornerStyle { get; set; } = "default";
@@ -137,6 +142,8 @@ public sealed class MozaicConfig
     public bool FlattenContainers { get; set; } = true;
     public bool TilingDrag { get; set; } = true;
     public bool RememberLayout { get; set; } = true;
+    /// <summary>On exit, put every window back to the size and position it had before Mozaic.</summary>
+    public bool RestorePositions { get; set; } = true;
     public bool Autotiling { get; set; }
     /// <summary>Show the workspace name / binding mode in the middle of the screen when it changes.</summary>
     public bool Osd { get; set; } = true;
