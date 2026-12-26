@@ -12,6 +12,8 @@ internal sealed partial class WindowManager
     private GroupLines _lines = null!;
     private OpacityWorker _opacity = null!;
     private Cheatsheet _cheatsheet = null!;
+    private KeyboardLights _lights = null!;
+    private nuint _modifierPoll;
     private long _focusSeq;
     private Node? _mruLast;
     private (int Vk, Modifiers Mods) _trigger;
@@ -24,7 +26,9 @@ internal sealed partial class WindowManager
         _opacity.Start();
         _lines = new GroupLines(this);
         _cheatsheet = new Cheatsheet(this);
-        InputHooks.OnModifierHeld = held => _lines.SetModifierHeld(held);
+        _lights = new KeyboardLights(this, _cheatsheet);
+        _lights.Configure();
+        InputHooks.OnModifierHeld = OnModifierHeld;
         _perf = new PerfMonitor();
         _perf.Updated += () =>
         {
@@ -40,8 +44,18 @@ internal sealed partial class WindowManager
         ConfigureGraphs();
     }
 
+    /// <summary>$mod was pressed or released, or another modifier changed while it is held.</summary>
+    private void OnModifierHeld(bool held, Modifiers mods)
+    {
+        _lines.SetModifierHeld(held && Config.GroupLines == "on");
+        _lights.SetModifiers(held, mods);
+        if (!held) Dispatcher.ClearTimer(ref _modifierPoll);
+        else if (_modifierPoll == 0) _modifierPoll = Dispatcher.SetInterval(500, InputHooks.SyncModifiers);
+    }
+
     private void DestroyEffects(int opacityTimeoutMs)
     {
+        _lights.Dispose();
         _opacity.Shutdown(opacityTimeoutMs);
         _perf.Dispose();
         _lines.DestroyAll();

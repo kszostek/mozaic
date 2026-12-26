@@ -405,5 +405,27 @@ internal static partial class L
         A("Restore window positions on exit", "Przywracaj pozycje okien przy wyjściu");
         A("When Mozaic exits, every window returns to the size and position it had before.",
             "Po zamknięciu Mozaica każde okno wraca do rozmiaru i położenia, które miało wcześniej.");
+
+        // Keyboard lights
+        A("Lights of a Corsair keyboard", "Podświetlenie klawiatury Corsair");
+        A("Show the shortcuts on the keys", "Pokazuj skróty na klawiszach");
+        A("The keys light up in the colors of the shortcut keyboard, the others go dark. Afterwards your lighting from iCUE returns.",
+            "Klawisze skrótów świecą w kolorach panelu pomocy, pozostałe gasną. Potem wraca Twoje podświetlenie z iCUE.");
+        A("While $mod is held and with the shortcut keyboard", "Przy wciśniętym $mod i przy panelu pomocy");
+        A("While $mod is held", "Przy wciśniętym $mod");
+        A("While the shortcut keyboard is on the screen", "Gdy panel pomocy jest na ekranie");
+        A("Download page", "Strona pobierania");
+        A("Add library…", "Dodaj bibliotekę…");
+        A("Connected through iCUE {0}: {1}", "Połączono przez iCUE {0}: {1}");
+        A("Connected to iCUE, but it finds no Corsair keyboard.", "Połączono z iCUE, ale nie widzi ono klawiatury Corsair.");
+        A("iCUE does not let other programs control the lights. Allow it in the settings of iCUE (SDK).",
+            "iCUE nie pozwala innym programom sterować podświetleniem. Włącz to w ustawieniach iCUE (SDK).");
+        A("iCUE does not answer. When it runs, Mozaic connects by itself.", "iCUE nie odpowiada. Gdy zostanie uruchomione, Mozaic połączy się sam.");
+        A("The iCUE SDK library cannot be used:", "Nie można użyć biblioteki iCUE SDK:");
+        A("Switched off.", "Wyłączone.");
+        A("The iCUE SDK library is needed. Its license does not allow Mozaic to include it: download iCUESDK_….zip from Corsair and add it here.",
+            "Potrzebna jest biblioteka iCUE SDK. Jej licencja nie pozwala dołączyć jej do Mozaica: pobierz iCUESDK_….zip ze strony Corsaira i dodaj tutaj.");
+        A("This file does not contain the 64-bit iCUE SDK library (iCUESDK.x64….dll).",
+            "Ten plik nie zawiera 64-bitowej biblioteki iCUE SDK (iCUESDK.x64….dll).");
     }
 }

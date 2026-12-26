@@ -38,6 +38,12 @@ internal sealed class Cheatsheet : Win32Window
 
     public bool IsVisible => _visible;
 
+    /// <summary>The binding mode and modifiers whose shortcuts are on the screen, null while hidden.</summary>
+    public (string Mode, Modifiers Layer)? Shown => _visible ? (_mode, _layer) : null;
+
+    /// <summary>The sheet was shown or hidden, or shows other shortcuts.</summary>
+    public event Action? Changed;
+
     /// <summary>Shows the sheet for as long as <paramref name="vk"/> and the binding's modifiers stay pressed.</summary>
     public void ShowHeld(int vk, Modifiers bindingMods)
     {
@@ -68,6 +74,7 @@ internal sealed class Cheatsheet : Win32Window
         if (!_visible) return;
         _visible = false;
         User32.ShowWindow(Handle, C.SW_HIDE);
+        Changed?.Invoke();
     }
 
     private Modifiers ModLayer() =>
@@ -92,6 +99,7 @@ internal sealed class Cheatsheet : Win32Window
         _layer = layer;
         _mode = _wm.Mode;
         Invalidate();
+        Changed?.Invoke();
     }
 
     private void Show(Modifiers layer, string mode)
@@ -115,6 +123,7 @@ internal sealed class Cheatsheet : Win32Window
             C.SWP_NOACTIVATE | C.SWP_SHOWWINDOW);
         _visible = true;
         Invalidate();
+        Changed?.Invoke();
     }
 
     private static bool SystemUsesDarkTheme()

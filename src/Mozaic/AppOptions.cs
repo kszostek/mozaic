@@ -20,6 +20,9 @@ internal sealed class AppOptions
     /// <summary>Test only: the dock takes over the taskbar and the notification area although --manage-only is set.
     /// For a separate desktop with its own taskbar, never for the real one.</summary>
     public bool TestShell { get; private set; }
+
+    /// <summary>For tests: the command "test_key &lt;hex vk&gt; down|up" stands for a key press the keyboard hook would see.</summary>
+    public bool TestKeys { get; private set; }
     /// <summary>Draws the dock into a picture instead of running.</summary>
     public string? RenderDockPath { get; private set; }
     public double RenderDockMouse { get; private set; } = -1;
@@ -61,6 +64,7 @@ internal sealed class AppOptions
                 case "--test-window": o.TestWindowTitle = Next(); break;
                 case "--test-hang-on-exit": o.TestHangOnExit = true; break;
                 case "--test-shell": o.TestShell = true; break;
+                case "--test-keys": o.TestKeys = true; break;
                 case "--render-dock": o.RenderDockPath = Path.GetFullPath(Next()); break;
                 case "--wallpaper": o.RenderWallpaper = Path.GetFullPath(Next()); break;
                 case "--mouse": o.RenderDockMouse = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;

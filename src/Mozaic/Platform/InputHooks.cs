@@ -40,15 +40,19 @@ internal static unsafe class InputHooks
     // (a swallowed event never updates it), e.g. to find out whether a hotkey is still held.
     private static readonly bool[] s_physDown = new bool[256];
 
-    // "$mod is held" notifications (for the group-lines animation).
+    // "$mod is held" notifications (for the group-lines animation and the keyboard lights).
     private static volatile int s_watchModifier; // Modifiers, 0 = off
     private static bool s_watchHeld;
+    private static Modifiers s_watchMods;
 
     /// <summary>Runs a bound command: (command, virtual key that triggered it, modifiers held).</summary>
     public static Action<string, int, Modifiers>? OnCommand { get; set; }
 
-    /// <summary>Called on the main thread when the watched modifier ($mod) is pressed or released.</summary>
-    public static Action<bool>? OnModifierHeld { get; set; }
+    /// <summary>
+    /// Called on the main thread when the watched modifier ($mod) is pressed or released, and when another modifier
+    /// changes while it is held: (held, all modifiers).
+    /// </summary>
+    public static Action<bool, Modifiers>? OnModifierHeld { get; set; }
 
     public static bool IsPhysicallyDown(int vk) => vk is > 0 and < 256 && s_physDown[vk];
 
@@ -80,9 +84,28 @@ internal static unsafe class InputHooks
 
     public static void WatchModifier(Modifiers mods)
     {
+        // Unchanged (config reloaded): $mod may be held right now, its release must still be reported.
+        if (s_watchModifier == (int)mods) return;
         s_watchModifier = (int)mods;
-        s_watchHeld = false;
+        ReportModifiers();
     }
+
+    /// <summary>
+    /// A key that is released on the lock screen or a UAC prompt never reaches the hook. Called now and then while
+    /// $mod seems to be held.
+    /// </summary>
+    public static void SyncModifiers()
+    {
+        bool changed = false;
+        for (int vk = 0; vk < s_physDown.Length; vk++)
+            if (s_physDown[vk] && KeyNames.IsModifierVk(vk) && !Down(vk))
+            {
+                s_physDown[vk] = false;
+                changed = true;
+            }
+        if (changed) ReportModifiers();
+    }
+
     public static Action<IntPtr, DragButton, int, int>? OnDragStart { get; set; }
     public static Action<int, int>? OnDragMove { get; set; }
     public static Action<int, int, bool>? OnDragEnd { get; set; }
@@ -200,6 +223,9 @@ internal static unsafe class InputHooks
         return User32.CallNextHookEx(0, code, wParam, lParam);
     }
 
+    /// <summary>For tests on a desktop that gets no keyboard input (--test-keys).</summary>
+    public static void SimulateKey(int vk, bool down) => TrackPhysical(down ? C.WM_KEYDOWN : C.WM_KEYUP, vk);
+
     private static void TrackPhysical(uint msg, int vk)
     {
         if (vk is <= 0 or >= 256) return;
@@ -207,13 +233,17 @@ internal static unsafe class InputHooks
         if (!down && msg is not (C.WM_KEYUP or C.WM_SYSKEYUP)) return;
         s_physDown[vk] = down;
 
-        int watch = s_watchModifier;
-        if (watch == 0 || !KeyNames.IsModifierVk(vk)) return;
-        bool held = WatchedHeld((Modifiers)watch);
-        if (held == s_watchHeld) return;
-        s_watchHeld = held;
+        if (KeyNames.IsModifierVk(vk)) ReportModifiers();
+    }
+
+    private static void ReportModifiers()
+    {
+        bool held = WatchedHeld((Modifiers)s_watchModifier);
+        var mods = held ? PhysicalModifiers() : Modifiers.None;
+        if (held == s_watchHeld && mods == s_watchMods) return;
+        (s_watchHeld, s_watchMods) = (held, mods);
         var handler = OnModifierHeld;
-        if (handler != null) Dispatcher.Post(() => handler(held));
+        if (handler != null) Dispatcher.Post(() => handler(held, mods));
     }
 
     private static void Fire(string command, int vk, Modifiers mods)

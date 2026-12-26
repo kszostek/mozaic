@@ -378,6 +378,7 @@ internal sealed partial class WindowManager
         LoadConfigFile();
         Tree.Options = MakeTreeOptions();
         SetMode("default");
+        _lights.Configure();
         ApplyConfigToHooks();
         _dock.ForgetPins();
         RefreshOutputs();
@@ -400,7 +401,7 @@ internal sealed partial class WindowManager
         InputHooks.SetBindings(Config.Bindings);
         InputHooks.SetMode(Mode);
         InputHooks.SetDragModifier(Config.FloatingModifier);
-        InputHooks.WatchModifier(Config.GroupLines == "on" ? ModKey : Modifiers.None);
+        InputHooks.WatchModifier(Config.GroupLines == "on" || _lights.WatchesModifier ? ModKey : Modifiers.None);
     }
 
     private void ReportConfigErrors()
@@ -430,6 +431,7 @@ internal sealed partial class WindowManager
         if (!Config.Modes.Contains(mode)) mode = "default";
         Mode = mode;
         InputHooks.SetMode(mode);
+        _lights?.Update();
         InvalidateBars();
         _ipc?.Broadcast("mode", mode);
         if (_osd == null) return;
@@ -464,6 +466,7 @@ internal sealed partial class WindowManager
             foreach (var mw in _windows.Values) mw.LastTarget = null;
             ScanWindows();
         }
+        _lights.Update();
         _tray?.UpdateTip();
         Log.Info(Paused ? "paused" : "resumed");
         ShowOsd(L.T(Paused ? "tiling paused" : "tiling resumed"));

@@ -278,6 +278,27 @@ public sealed partial class SettingsModel : Observable
 
     public string GroupLines { get => Parsed.GroupLines; set => SetRaw("group_lines", value); }
 
+    public static List<Option> KeyboardLightOptions { get; } = new()
+    {
+        new("mod cheatsheet", L.T("While $mod is held and with the shortcut keyboard")),
+        new("mod", L.T("While $mod is held")),
+        new("cheatsheet", L.T("While the shortcut keyboard is on the screen")),
+        new("off", L.T("Off")),
+    };
+
+    /// <summary>When the keys of a Corsair keyboard show the shortcuts.</summary>
+    public string KeyboardLights
+    {
+        get => (Parsed.LightsOnMod, Parsed.LightsOnCheatsheet) switch
+        {
+            (true, true) => "mod cheatsheet",
+            (true, false) => "mod",
+            (false, true) => "cheatsheet",
+            _ => "off",
+        };
+        set => SetRaw("keyboard_lights", value);
+    }
+
     public uint GroupLinesColor { get => Parsed.GroupLinesColor ?? Parsed.Focused.Indicator; set => SetRaw("group_lines_color", Hex(value)); }
 
     public int BorderRadius { get => Parsed.BorderRadius; set => SetRaw("border_radius", Math.Clamp(value, 0, 60).ToString(CultureInfo.InvariantCulture)); }

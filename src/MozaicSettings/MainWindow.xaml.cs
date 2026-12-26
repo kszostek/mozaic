@@ -76,7 +76,7 @@ public partial class MainWindow : Window
             page = key switch
             {
                 "guide" => new GuidePage(_model, this),
-                "general" => new GeneralPage(),
+                "general" => new GeneralPage(_model),
                 "appearance" => new AppearancePage(),
                 "bar" => new BarPage(),
                 "dock" => new DockPage(_model),

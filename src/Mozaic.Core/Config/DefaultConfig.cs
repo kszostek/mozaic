@@ -83,6 +83,10 @@ welcome yes
 # on | always (current flows all the time) | off
 group_lines on
 group_lines_color #2e9ef4
+# Corsair keyboards (iCUE): light the keys like the cheat sheet while $mod is held,
+# while the cheat sheet is shown, or both. Needs the iCUE SDK library, see README.
+# mod cheatsheet | mod | cheatsheet | off
+keyboard_lights mod cheatsheet
 # Fade windows by how recently they were used: the active window is opaque, the
 # previously used one 90%, older ones less, down to 70%. "off" disables it.
 inactive_opacity 90 70

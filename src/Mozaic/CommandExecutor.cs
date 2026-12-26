@@ -223,6 +223,9 @@ internal sealed class CommandExecutor(WindowManager wm)
                 return null;
             case "cheatsheet":
                 return wm.Cheatsheet(Arg(1));
+            case "test_key" when wm.Options.TestKeys:
+                InputHooks.SimulateKey(Convert.ToInt32(Arg(1), 16), Arg(2) == "down");
+                return null;
             case "dock":
                 return wm.Dock.Command(Arg(1));
             case "taskbar":

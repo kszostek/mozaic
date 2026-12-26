@@ -350,6 +350,7 @@ public static class ConfigParser
             case "group_lines_color":
                 cfg.GroupLinesColor = ParseColor(rest.Trim());
                 break;
+            case "keyboard_lights": ParseKeyboardLights(cfg, rest); break;
             case "titlebars": cfg.TitleBars = ParseBool(rest); break;
             case "titlebar_icons": cfg.TitleBarIcons = ParseBool(rest); break;
             case "titlebar_radius": cfg.TitleBarRadius = Math.Clamp(ParsePx(rest), 0, 40); break;
@@ -408,6 +409,17 @@ public static class ConfigParser
         if (first is < 10 or > 100 || min is < 10 or > 100) throw new FormatException("inactive_opacity: percentages must be between 10 and 100");
         cfg.InactiveOpacity = first;
         cfg.InactiveOpacityMin = Math.Min(min, first);
+    }
+
+    /// <summary>keyboard_lights mod | cheatsheet | mod cheatsheet | off</summary>
+    private static void ParseKeyboardLights(MozaicConfig cfg, string rest)
+    {
+        var words = rest.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        bool on = words is ["on" or "yes" or "true" or "both"], off = words is ["off" or "no" or "false" or "none"];
+        if (!on && !off && (words.Length == 0 || words.Any(w => w is not ("mod" or "$mod" or "cheatsheet"))))
+            throw new FormatException("keyboard_lights must be mod, cheatsheet, mod cheatsheet or off");
+        cfg.LightsOnMod = on || words.Any(w => w is "mod" or "$mod");
+        cfg.LightsOnCheatsheet = on || words.Contains("cheatsheet");
     }
 
     /// <summary>

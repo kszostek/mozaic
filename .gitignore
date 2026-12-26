@@ -7,3 +7,6 @@ artifacts/
 *.suo
 TestResults/
 *.swp
+# Corsair library: its license does not allow passing it on
+iCUESDK*.dll
+iCUESDK*.zip

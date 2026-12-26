@@ -23,6 +23,7 @@
     <Compile Include="..\Shared\IpcProtocol.cs" Link="Shared\IpcProtocol.cs" />
     <Compile Include="..\Shared\Localization.cs" Link="Shared\Localization.cs" />
     <Compile Include="..\Shared\KeyboardModel.cs" Link="Shared\KeyboardModel.cs" />
+    <Compile Include="..\Shared\KeyboardLighting.cs" Link="Shared\KeyboardLighting.cs" />
     <Compile Include="..\Shared\TaskbarPins.cs" Link="Shared\TaskbarPins.cs" />
     <Resource Include="..\Mozaic\mozaic.ico" Link="mozaic.ico" />
   </ItemGroup>

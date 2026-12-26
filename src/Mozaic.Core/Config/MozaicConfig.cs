@@ -156,6 +156,10 @@ public sealed class MozaicConfig
     public string GroupLines { get; set; } = "on";
     /// <summary>Color of the group lines (0xRRGGBB); null = the client.focused indicator color.</summary>
     public uint? GroupLinesColor { get; set; }
+    /// <summary>Show the shortcuts on the keys of a Corsair keyboard (iCUE) while $mod is held.</summary>
+    public bool LightsOnMod { get; set; } = true;
+    /// <summary>Show the shortcuts on the keys of a Corsair keyboard while the cheat sheet is on the screen.</summary>
+    public bool LightsOnCheatsheet { get; set; } = true;
     /// <summary>Opacity in percent of the most recently used inactive window; null turns the effect off.</summary>
     public int? InactiveOpacity { get; set; } = 90;
     /// <summary>Opacity in percent that windows used long ago fade down to.</summary>

@@ -30,6 +30,7 @@
     <Compile Include="..\Shared\IpcProtocol.cs" Link="Ipc\IpcProtocol.cs" />
     <Compile Include="..\Shared\Localization.cs" Link="Localization.cs" />
     <Compile Include="..\Shared\KeyboardModel.cs" Link="UI\KeyboardModel.cs" />
+    <Compile Include="..\Shared\KeyboardLighting.cs" Link="UI\KeyboardLighting.cs" />
     <Compile Include="..\Shared\TaskbarPins.cs" Link="Platform\TaskbarPins.cs" />
   </ItemGroup>
 

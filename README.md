@@ -80,6 +80,49 @@ The **Windows taskbar is hidden completely** while Mozaic runs, and its space go
 Mozaic exits, also after an error. If Mozaic is killed from outside, start it again (or restart Explorer) to get it back;
 `taskbar show` shows it at any time. `dock off` in the config keeps the Windows taskbar and shows no dock.
 
+## Shortcuts on the keys of a Corsair keyboard
+
+With a Corsair RGB keyboard and iCUE, the keys themselves show the shortcuts, in the colors of the cheat sheet: while
+`$mod` is held (add Shift for the other layer), while the cheat sheet is on the screen, or both. Keys without a shortcut
+go dark; when you let go, your own lighting from iCUE is back.
+
+1. Download `iCUESDK_<version>.zip` from [Corsair's releases](https://github.com/CorsairOfficial/cue-sdk/releases/latest).
+   Corsair's license does not allow Mozaic to include the library.
+2. In the settings app, page **General** → *Lights of a Corsair keyboard* → *Add library…*, choose the zip. (Or put
+   `iCUESDK.x64_2019.dll` from it next to your config file or `Mozaic.exe`, and reload.)
+3. iCUE (4.31 or newer) must run and allow other programs to control the lights (its SDK setting). The settings page
+   shows whether Mozaic is connected.
+
+This has to be done once: the library stays next to your config when you update Mozaic. Choose when the keys light up
+on the same settings page or in the config:
+
+| `keyboard_lights` | The keys show the shortcuts |
+|---|---|
+| `mod cheatsheet` (or `both`, `on`) | while `$mod` is held and while the cheat sheet is on the screen — the default |
+| `mod` | only while `$mod` is held |
+| `cheatsheet` | only while the cheat sheet is on the screen |
+| `off` | never; Mozaic doesn't connect to iCUE |
+
+- The colors mean the same as [above](#keyboard-shortcuts): blue focus, green workspaces, purple layout and size, red
+  window, pink programs, yellow modes. The modifiers you hold are light blue.
+- Only keys change; the logo and light bars keep their colors. With Alt as `$mod`, only the left Alt counts, as the
+  right one is AltGr.
+- Mozaic connects by itself when iCUE starts later, restarts or updates. Nothing in your iCUE profiles is changed: the
+  colors are a layer on top, which goes away when Mozaic ends.
+- **Nothing lights up?** `mozaic-msg -t get_keyboard_lights` (or the settings page) tells why:
+
+| `state` | What to do |
+|---|---|
+| `connected` | It works; `keyboards` lists what iCUE found |
+| `no_library` | Add the library (steps 1–2) |
+| `no_icue` | Start iCUE. It and Mozaic must run with the same rights: both as administrator, or neither |
+| `refused` | Allow other programs to control the lights in the settings of iCUE |
+| `no_keyboard` | iCUE runs but shows no keyboard: check it in iCUE itself |
+| `library`, `error` | The library can't be used: download it again; details are in the log |
+| `off` | Switch it on (`keyboard_lights`) |
+
+Tested with a K70 RGB MK.2 Low Profile and iCUE 5.
+
 ## Settings app
 
 Everything can be changed without touching the config file — and the file keeps your comments and ordering,
@@ -90,7 +133,7 @@ because the editor changes only the lines it has to.
 | Page | What you can do |
 |---|---|
 | **Guide** | Keyboard cheat sheet per modifier layer and binding mode (hover a key for the exact command), the basics, *show at startup* |
-| **General** | `$mod` (Alt/Win), terminal, autotiling, focus behaviour, mouse dragging, layout memory, on-screen display |
+| **General** | `$mod` (Alt/Win), terminal, lights of a Corsair keyboard, autotiling, focus behaviour, mouse dragging, layout memory, on-screen display |
 | **Appearance** | Gaps, smart gaps, colored Windows 11 borders, focus frame and its rounding, corner style, title bars (icon, rounding, buttons), group lines and their color, fading of unused windows, font, window colors — with a live preview |
 | **Bar** | Position, height, workspace buttons with app icons and tile outlines, performance graphs (which ones, width, update rate, colors), title, status blocks and date format, status program, colors, auto-hide the Windows taskbar |
 | **Dock** | Groups and their arrangement, pinned programs, icon size and magnification, glass tint and colors, graphs, monitor, hiding the Windows taskbar |
@@ -130,6 +173,7 @@ desktops.
 | **Mouse tiling** | Drag-and-drop re-tiling with preview, edge-drag resizing, `$mod`+drag. Snap Assist is dismissed after a tiled drag. |
 | **Launcher & command palette** | Fuzzy launcher over the whole Start menu (Store apps too) and `PATH`, ranked by usage; window switcher; `$mod+F1` lists every shortcut and command. |
 | **Cheat sheet while you hold the keys** | Hold `` $mod+` `` and every shortcut appears on a keyboard over your windows, colored by what it does; Shift switches to the `$mod+Shift` keys. |
+| **Shortcuts on the keys themselves** | A Corsair RGB keyboard lights up in the colors of the cheat sheet while you hold `$mod` or look at the cheat sheet ([setup](#shortcuts-on-the-keys-of-a-corsair-keyboard)). |
 | **See the groups** | Lines in the gaps join the windows of one tile — a part of the workspace you split into several windows (the focused tile brightest). A current flows along them when the focus or layout changes and while `$mod` is held (the left Alt only: the right one is AltGr for typing letters) — and costs nothing the rest of the time. Color: `group_lines_color`. |
 | **Fade what you aren't using** | The active window is opaque, the one used before it 90%, older ones fade further (down to 70%) — with smooth transitions. Exiting makes every window fully visible at once, even one whose application hangs; if Mozaic is killed, the next start does it. |
 | **`focus last`** | Jump back to the previously focused window, on any workspace. |
@@ -165,6 +209,7 @@ osd yes                           # show workspace / mode name when it changes
 welcome yes                       # open the shortcut guide when Mozaic starts
 group_lines on                    # on | always (current flows all the time) | off
 group_lines_color #2e9ef4         # default: the client.focused indicator color
+keyboard_lights mod cheatsheet    # shortcuts on the keys of a Corsair keyboard: mod | cheatsheet | both | off
 inactive_opacity 90 70            # previously used window %, oldest windows %; or off
 opacity_ignore [process="^mpv$"]  # windows that always stay opaque
 border_radius 10                  # rounded corners of the focus frame (default_border pixel N)
@@ -228,6 +273,7 @@ mozaic-msg "[process=firefox] move container to workspace 2; workspace 2"
 mozaic-msg -t get_tree
 mozaic-msg -t get_candidates      # every window and why it is / isn't managed
 mozaic-msg -t get_dock            # what the dock shows: programs, tray icons, panels
+mozaic-msg -t get_keyboard_lights # connection to iCUE, keyboards, number of lit keys
 mozaic-msg -t subscribe '["window","mode"]'
 ```
 
@@ -262,14 +308,15 @@ src/Mozaic           Win32 layer: hooks, window control, sync engine, bar, dock,
                      cheat sheet, group lines, opacity, tray, launcher, IPC
 src/MozaicSettings   WPF settings app and keyboard guide
 src/MozaicMsg        mozaic-msg CLI
-src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels, taskbar pins)
+src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels and lights, taskbar pins)
 tests/               xUnit tests + live end-to-end tests
 ```
 
 ```powershell
-dotnet test tests/Mozaic.Tests                 # 85 unit tests (tree, layout, group lines, parsers, config editing)
+dotnet test tests/Mozaic.Tests                 # 113 unit tests (tree, layout, group lines, parsers, config editing)
 powershell -File tests\live-test.ps1          # 68 checks against real windows (isolated instance)
 powershell -File tests\dock-test.ps1          # 40 checks of the dock: hiding the taskbar, tray icons, crash, exit
+powershell -File tests\icue-test.ps1          # 28 checks of the keyboard lights, with a stand-in for iCUE
 powershell -File tests\input-test.ps1         # hotkeys, cheat sheet, title-bar drag, $mod+drag, edge resize
 ```
 
@@ -278,7 +325,8 @@ its own test windows and aborts if anything else would be managed. The test wind
 class, so a Mozaic that manages your desktop at the same time ignores them. `input-test.ps1` moves the mouse and
 sends keys for a few seconds; with `-KeysOnly` it skips the mouse part (use that while your own Mozaic is
 running, since a drag could land on one of its windows). `dock-test.ps1` runs on a separate, invisible desktop with a
-stand-in for the taskbar (`ShellMock.cs`), so your own taskbar is never touched.
+stand-in for the taskbar (`ShellMock.cs`), so your own taskbar is never touched. `icue-test.ps1` runs there too; it
+compiles a stand-in for the iCUE library (`IcueMock.cpp`), so it needs neither a Corsair keyboard nor iCUE.
 
 `Mozaic.exe --render-dock dock.png [--mouse 0.4] [--wallpaper file]` draws the dock to a PNG without showing it.
 

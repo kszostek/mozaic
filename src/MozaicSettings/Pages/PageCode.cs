@@ -16,7 +16,87 @@ namespace Mozaic.Settings.Pages;
 
 public partial class GeneralPage : UserControl
 {
-    public GeneralPage() => InitializeComponent();
+    private readonly SettingsModel _model;
+    private readonly DispatcherTimer _lightsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+
+    public GeneralPage(SettingsModel model)
+    {
+        InitializeComponent();
+        _model = model;
+        ShowLights(null);
+        _lightsTimer.Tick += (_, _) => RefreshLights();
+        IsVisibleChanged += (_, _) =>
+        {
+            _lightsTimer.IsEnabled = IsVisible;
+            if (IsVisible) RefreshLights();
+        };
+    }
+
+    // ---- What Mozaic says about the keyboard lights
+    private async void RefreshLights() => ShowLights(await MozaicClient.QueryAsync("get_keyboard_lights"));
+
+    private void ShowLights(JsonElement? reply)
+    {
+        string Text(string name) =>
+            reply is { ValueKind: JsonValueKind.Object } r && r.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
+
+        var state = Text("state");
+        string keyboards = reply is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty("keyboards", out var k) && k.ValueKind == JsonValueKind.Array
+            ? string.Join(", ", k.EnumerateArray().Select(e => e.GetString()))
+            : "";
+        // Mozaic may not run (or be older): look for the library here.
+        bool missing = state.Length == 0
+            ? KeyboardLighting.FindLibrary(ConfigFolder, AppContext.BaseDirectory) == null
+            : state is "no_library" or "library";
+        LightsStatus.Text = state switch
+        {
+            "connected" => L.F("Connected through iCUE {0}: {1}", Text("icue"), keyboards),
+            "no_keyboard" => L.T("Connected to iCUE, but it finds no Corsair keyboard."),
+            "refused" => L.T("iCUE does not let other programs control the lights. Allow it in the settings of iCUE (SDK)."),
+            "no_icue" or "connecting" => L.T("iCUE does not answer. When it runs, Mozaic connects by itself."),
+            "library" => L.T("The iCUE SDK library cannot be used:") + " " + Text("library"),
+            "off" => L.T("Switched off."),
+            _ when missing => L.T("The iCUE SDK library is needed. Its license does not allow Mozaic to include it: download iCUESDK_….zip from Corsair and add it here."),
+            _ => L.T("Mozaic is not running."),
+        };
+        LightsLamp.Fill = state == "connected" ? Brushes.LimeGreen : missing || state is "refused" ? Brushes.Orange : Brushes.Gray;
+        LightsButtons.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private string ConfigFolder => Path.GetDirectoryName(_model.Path) ?? "";
+
+    private void LightsDownload_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(KeyboardLighting.DownloadPage) { UseShellExecute = true }); }
+        catch (Exception) { }
+    }
+
+    private void LightsAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = L.T("Add library…"),
+            Filter = L.T("iCUE SDK") + "|iCUESDK*.zip;" + KeyboardLighting.LibraryPattern,
+            InitialDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"),
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            if (KeyboardLighting.AddLibrary(dlg.FileName, ConfigFolder) == null)
+            {
+                MessageBox.Show(Window.GetWindow(this)!, L.T("This file does not contain the 64-bit iCUE SDK library (iCUESDK.x64….dll)."), "Mozaic",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            MessageBox.Show(Window.GetWindow(this)!, ex.Message, "Mozaic", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        MozaicClient.Post("reload"); // Mozaic looks for the library when it loads the config
+        RefreshLights();
+    }
 }
 
 public partial class AppearancePage : UserControl

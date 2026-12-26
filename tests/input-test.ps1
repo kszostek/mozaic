@@ -18,7 +18,7 @@ Add-Type -Namespace MzIn -Name U -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
-[DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+[DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder s, int n);
 delegate bool EnumProc(IntPtr h, IntPtr l);
 public static System.Collections.Generic.List<IntPtr> Find(uint pid, string title) {
@@ -56,7 +56,17 @@ function Win([string]$t) { @(Q get_windows) | Where-Object title -eq $t }
 function Layout { $ws = (Q get_tree).nodes.nodes | Where-Object { $_.visible -and $_.nodes.Count } | Select-Object -First 1; D $ws }
 function D($n) { if ($null -eq $n) { return '<none>' }; if ($n.type -eq 'window') { return $n.name -replace '^MZTEST ', '' }; ($n.layout.Substring(5, 1).ToUpper()) + '[' + (($n.nodes | ForEach-Object { D $_ }) -join ' ') + ']' }
 
-$cfg = Join-Path $env:TEMP 'mozaic-input-test.config'
+# Keys don't reach the test windows (nor Mozaic) behind the lock screen.
+$p = [uint32]0; [MzIn.U]::GetWindowThreadProcessId([MzIn.U]::GetForegroundWindow(), [ref]$p) | Out-Null
+if ((Get-Process -Id $p).ProcessName -in 'LockApp', 'LogonUI') { throw 'The screen is locked: unlock it first, this test needs real key presses.' }
+
+$dir = Join-Path $env:TEMP 'mozaic-input-test'
+if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+New-Item -ItemType Directory $dir | Out-Null
+. (Join-Path $PSScriptRoot 'IcueMock.ps1')
+$icue = Build-IcueMock $dir
+if ($icue) { Set-IcueMock $dir 'connected' }
+$cfg = Join-Path $dir 'config'
 @'
 set $mod Alt
 floating_modifier $mod
@@ -86,6 +96,27 @@ try {
     Key @(0x12, 0x10) 0x7A   # Alt+Shift+F11
     Check 'Alt+Shift+F11 -> workspace 7' ((@(Q get_workspaces) | Where-Object focused).name -eq '7')
     & $msg --instance input 'workspace 1' | Out-Null; Start-Sleep -Milliseconds 500
+
+    if ($icue) {
+        Write-Host 'Keyboard lights while $mod is held (stand-in for iCUE):'
+        function Leds { Start-Sleep -Milliseconds 200; Get-IcueLeds $dir }
+        function Dark($l) { -not $l -or -not @($l.Values | Where-Object { $_ -notlike '*00' }).Count }
+        Check 'nothing is shown before' (Dark (Leds))
+        [MzIn.U]::keybd_event(0xA5, 0, 1, [UIntPtr]::Zero); $l = Leds       # AltGr
+        [MzIn.U]::keybd_event(0xE8, 0, 0, [UIntPtr]::Zero); [MzIn.U]::keybd_event(0xE8, 0, 2, [UIntPtr]::Zero)
+        [MzIn.U]::keybd_event(0xA5, 0, 3, [UIntPtr]::Zero)
+        Check 'AltGr is not $mod' (Dark $l)
+        [MzIn.U]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero); $l = Leds        # Alt
+        [MzIn.U]::keybd_event(0xE8, 0, 0, [UIntPtr]::Zero); [MzIn.U]::keybd_event(0xE8, 0, 2, [UIntPtr]::Zero)
+        $on = '7EACFFFF'; $held = '328FFFFF'; $off = '000000FF'
+        Check 'Alt: the shortcuts light up' ($l -and $l[14] -eq $on -and $l[70] -eq $held -and $l[9] -eq $off)
+        [MzIn.U]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero); $l = Leds        # and Shift
+        Check 'Alt+Shift: the other layer' ($l -and $l[9] -eq '07FF33FF' -and $l[58] -eq $on -and $l[55] -eq $held)
+        [MzIn.U]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero); $l = Leds
+        Check 'Shift released: back to the first' ($l -and $l[14] -eq $on -and $l[9] -eq $off -and $l[55] -eq $off)
+        [MzIn.U]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
+        Check 'Alt released: the lighting of iCUE again' (Dark (Leds))
+    }
 
     Write-Host 'Cheat sheet while Alt+` is held:'
     $inst = (Get-CimInstance Win32_Process -Filter "Name='Mozaic.exe'" | Where-Object { $_.CommandLine -like '*--instance input*' } | Select-Object -First 1).ProcessId

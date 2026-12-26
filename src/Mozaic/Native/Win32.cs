@@ -527,6 +527,9 @@ internal static unsafe partial class User32
     [LibraryImport(Dll)]
     public static partial IntPtr GetKeyboardLayout(uint threadId);
 
+    [LibraryImport("user32.dll")]
+    public static partial uint MapVirtualKeyExW(uint code, uint mapType, IntPtr layout);
+
     [LibraryImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool EnumDisplayMonitors(IntPtr hdc, IntPtr clip, delegate* unmanaged<IntPtr, IntPtr, RECT*, IntPtr, int> proc, IntPtr param);

@@ -17,6 +17,23 @@
                 <TextBox Text="{Binding Terminal, UpdateSourceTrigger=LostFocus}" MinWidth="200" />
             </l:SettingRow>
 
+            <TextBlock Text="{l:T Lights of a Corsair keyboard}" Style="{StaticResource SectionTitle}" />
+            <l:SettingRow Icon="&#xE781;" Title="{l:T Show the shortcuts on the keys}"
+                          Description="{l:T 'The keys light up in the colors of the shortcut keyboard, the others go dark. Afterwards your lighting from iCUE returns.'}">
+                <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.KeyboardLightOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          SelectedValue="{Binding KeyboardLights}" MinWidth="330" />
+            </l:SettingRow>
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <StackPanel x:Name="LightsButtons" DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <Button Click="LightsDownload_Click" Padding="14,6" Margin="0,0,8,0" Content="{l:T Download page}" />
+                        <Button Click="LightsAdd_Click" Padding="14,6" Content="{l:T Add library…}" />
+                    </StackPanel>
+                    <Ellipse x:Name="LightsLamp" DockPanel.Dock="Left" Width="10" Height="10" Margin="4,0,14,0" VerticalAlignment="Center" Fill="Gray" />
+                    <TextBlock x:Name="LightsStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </DockPanel>
+            </Border>
+
             <TextBlock Text="{l:T Tiling}" Style="{StaticResource SectionTitle}" />
             <l:SettingRow Icon="&#xE8A9;" Title="{l:T Autotiling}"
                           Description="{l:T 'New windows split the focused window along its longer side (spiral). Off: classic i3 behaviour.'}">
