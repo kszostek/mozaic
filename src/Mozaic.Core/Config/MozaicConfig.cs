@@ -1,3 +1,5 @@
+using Mozaic.Core.Neumorphism;
+
 namespace Mozaic.Core.Config;
 
 public readonly record struct ClientColor(uint Border, uint Background, uint Text, uint Indicator, uint ChildBorder);
@@ -134,6 +136,25 @@ public sealed class MozaicConfig
 
     /// <summary>The dock at the bottom (on unless the config says "dock off").</summary>
     public DockConfig Dock { get; } = new();
+
+    /// <summary>The column at the side of the screen (off unless the config switches it on).</summary>
+    public SidebarConfig Sidebar { get; } = new();
+
+    public GameModeConfig GameMode { get; } = new();
+
+    /// <summary>New workspaces start in the main layout (workspace_layout main).</summary>
+    public bool MainByDefault { get; set; }
+    /// <summary>Where the main window of "layout main" is: center, left or right.</summary>
+    public string MainPosition { get; set; } = "center";
+    /// <summary>Share of the width the main window gets, in percent.</summary>
+    public int MainWidth { get; set; } = 50;
+    /// <summary>New windows become the main one instead of going to a column.</summary>
+    public bool MainTakesNew { get; set; }
+
+    public static readonly string[] AllSkins = { "classic", "neumorphism" };
+    /// <summary>What everything Mozaic draws looks like: "classic" (flat bars, glass dock) or "neumorphism".</summary>
+    public string Skin { get; set; } = "classic";
+    public NeumorphismConfig Neumorphism { get; } = new();
 
     // ---- Windows-specific extensions
     public bool WindowBorderColors { get; set; } = true;

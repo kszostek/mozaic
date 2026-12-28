@@ -78,7 +78,9 @@ internal sealed partial class WindowManager
         _placements.Load();
 
         LoadConfigFile();
+        UpdateSkin();
         Tree = new Tree(MakeTreeOptions());
+        _history = new LayoutHistory(Tree);
         _sink = new FocusSink();
         _frame = new FocusFrame();
         _preview = new DropPreview();
@@ -116,6 +118,7 @@ internal sealed partial class WindowManager
         UpdateFocusFollowsMouse();
         _focusDirty = true;
         Apply();
+        ScheduleGameCheck(200);
         Log.Info($"started: {_windows.Count} windows, {Tree.Outputs.Count} output(s), config {ConfigPath}");
         if (Config.Welcome && !Options.Restarted && Options.ManageOnly == null)
             Dispatcher.SetTimeout(600, OpenSettings);
@@ -224,10 +227,13 @@ internal sealed partial class WindowManager
         ExitStep("removing the tray icon");
         _tray?.Dispose();
         ExitStep("closing Mozaic's own windows");
+        _side.Stop();
         _dock.Stop(keepTaskbarHidden: handedOver);
         foreach (var b in _bars.Values) b.Destroy();
         _bars.Clear();
         _tabs.DestroyAll();
+        _plates.Dispose();
+        HideSkin();
         _frame.Destroy();
         _preview.Destroy();
         _osd.Destroy();
@@ -337,6 +343,10 @@ internal sealed partial class WindowManager
         FocusWrapping = Config.FocusWrapping,
         FlattenContainers = Config.FlattenContainers,
         Autotiling = Config.Autotiling,
+        MainByDefault = Config.MainByDefault,
+        MainPosition = Config.MainPosition,
+        MainWidth = Config.MainWidth / 100.0,
+        MainTakesNew = Config.MainTakesNew,
         WorkspaceOutputResolver = ResolveWorkspaceOutput,
     };
 
@@ -376,11 +386,21 @@ internal sealed partial class WindowManager
     public void Reload()
     {
         LoadConfigFile();
+        _skinOverride = _themeOverride = null;
+        if (UpdateSkin()) _lines.ForgetOrder();
+        var old = Tree.Options;
         Tree.Options = MakeTreeOptions();
+        bool mainChanged = old.MainPosition != Tree.Options.MainPosition || old.MainWidth != Tree.Options.MainWidth;
+        foreach (var ws in Tree.Workspaces.ToList())
+        {
+            if (Tree.IsEmptyWorkspace(ws)) ws.MainLayout = Config.MainByDefault;
+            else if (mainChanged) Tree.ResetMainLayout(ws);
+        }
         SetMode("default");
         _lights.Configure();
         ApplyConfigToHooks();
         _dock.ForgetPins();
+        _side.OnReload();
         RefreshOutputs();
         foreach (var mw in _windows.Values)
         {
@@ -389,6 +409,9 @@ internal sealed partial class WindowManager
         }
         _status.Start(Config.Bar);
         ConfigureGraphs();
+        ApplyGameMode();
+        _gameChecks = 0;
+        ScheduleGameCheck(200);
         RunExecs(initial: false);
         ReportConfigErrors();
         UpdateFocusFollowsMouse();
@@ -401,7 +424,8 @@ internal sealed partial class WindowManager
         InputHooks.SetBindings(Config.Bindings);
         InputHooks.SetMode(Mode);
         InputHooks.SetDragModifier(Config.FloatingModifier);
-        InputHooks.WatchModifier(Config.GroupLines == "on" || _lights.WatchesModifier ? ModKey : Modifiers.None);
+        bool lines = Config.GroupLines == "on" && !PausedForGame("animations"), lights = _lights.WatchesModifier && !PausedForGame("lights");
+        InputHooks.WatchModifier(lines || lights ? ModKey : Modifiers.None);
     }
 
     private void ReportConfigErrors()
@@ -448,6 +472,7 @@ internal sealed partial class WindowManager
     {
         Paused = !Paused;
         InputHooks.KeyboardEnabled = !Paused;
+        ScheduleGameCheck(200);
         if (Paused)
         {
             foreach (var mw in _windows.Values)
@@ -459,6 +484,7 @@ internal sealed partial class WindowManager
             _frame.Hide();
             _tabs.HideAll();
             _lines.HideAll();
+            HideSkin();
             _cheatsheet.Hide();
         }
         else
@@ -521,11 +547,13 @@ internal sealed partial class WindowManager
         {
             // The dock's strip at the bottom belongs to it; what the hidden taskbar had is free again.
             if (MonitorOf(o) is { } mon) o.WorkArea = _dock.WorkArea(o, mon.Bounds, mon.WorkArea);
-            o.LayoutArea = ComputeLayoutArea(o);
+            // The side column stands between the bar and the dock.
+            o.LayoutArea = _side.Reserve(o, ComputeLayoutArea(o));
             Tree.EnsureWorkspace(o, PreferredWorkspaceFor(o));
         }
         SyncBars();
         _dock.SyncOutputs(MonitorOf);
+        _side.SyncOutputs();
         foreach (var mw in _windows.Values) mw.LastTarget = null;
     }
 
@@ -543,9 +571,11 @@ internal sealed partial class WindowManager
         if (bar == null || bar.Mode == "invisible") return 0;
         if (bar.Outputs.Count > 0 && !bar.Outputs.Any(x => x == "*" || Tree.FindOutput(x) == output)) return 0;
         var font = bar.Font ?? Config.Font;
-        int logical = bar.Height > 0 ? bar.Height : Fonts.LineHeight(font.Size, 96) + 8;
+        // Shadows need room around the buttons.
+        int room = Skin != null ? 8 : 0;
+        int logical = bar.Height > 0 ? bar.Height : Fonts.LineHeight(font.Size, 96) + 8 + room;
         // Graphs need some height to be readable: a taller bar unless the config sets one.
-        if (bar.Height <= 0 && bar.Graphs.Count > 0) logical = Math.Max(logical, 34);
+        if (bar.Height <= 0 && bar.Graphs.Count > 0) logical = Math.Max(logical, 34 + room);
         return (int)Math.Round(logical * output.Dpi / 96.0);
     }
 
@@ -797,6 +827,8 @@ internal sealed partial class WindowManager
     {
         if (_stopping) return;
         _dock.OnWinEvent(ev, hwnd);
+        _side.OnWinEvent(ev, hwnd);
+        OnGameWinEvent(ev, hwnd);
         _windows.TryGetValue(hwnd, out var mw);
         switch (ev)
         {
@@ -848,6 +880,7 @@ internal sealed partial class WindowManager
 
             case C.EVENT_SYSTEM_FOREGROUND:
                 OnForeground(hwnd);
+                QueueRestack(); // Windows raised it above its plate
                 break;
 
             case C.EVENT_SYSTEM_MOVESIZESTART:
@@ -964,6 +997,26 @@ internal sealed partial class WindowManager
         foreach (var err in outcome.Errors) Log.Warn($"command '{text}': {err}");
         if (fromUser && !_stopping && Tree.FocusedWorkspace is { } ws && ws != wsBefore) ShowOsd(ws.Name);
         return outcome;
+    }
+
+    private LayoutHistory _history = null!;
+
+    /// <summary>The user may have changed the layout: it can be taken back with "undo".</summary>
+    public void RecordLayout(TreeSnapshot before, string kind)
+    {
+        Tree.ArrangeMainLayouts();
+        _history.Record(before, kind, Environment.TickCount64);
+    }
+
+    /// <summary>Takes the last change of the layout back, or does it again.</summary>
+    public void StepLayout(bool back)
+    {
+        if (back ? _history.Undo() : _history.Redo())
+        {
+            foreach (var mw in _windows.Values) mw.LastTarget = null;
+            return;
+        }
+        ShowOsd(L.T(back ? "nothing to undo" : "nothing to redo"));
     }
 
     /// <summary>Opens MozaicSettings.exe (next to Mozaic.exe, or the development build).</summary>

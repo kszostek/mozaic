@@ -1,0 +1,49 @@
+<Window x:Class="Mozaic.Settings.Dialogs.CalendarDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:Mozaic.Settings"
+        Title="{l:T Calendar}" Width="680" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        ShowInTaskbar="False">
+    <StackPanel Margin="26,20,26,22">
+        <TextBlock Text="{l:T How to get the address}" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+        <l:SoftBorder Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" LineHeight="21"
+                           Text="{l:T '1. Open the settings of Google Calendar and click a calendar on the left, under “Settings for my calendars”.'}" />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" LineHeight="21"
+                           Text="{l:T '2. Click “Integrate calendar” and copy the “Secret address in iCal format”.'}" />
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" LineHeight="21"
+                           Text="{l:T '3. Paste it below.'}" />
+                <Button Click="Open_Click" Padding="14,6" Margin="0,10,0,0" HorizontalAlignment="Left" Content="{l:T Open the settings of Google Calendar}" />
+            </StackPanel>
+        </l:SoftBorder>
+
+        <TextBlock Text="{l:T Secret address}" Style="{StaticResource SectionTitle}" Margin="0,18,0,6" />
+        <DockPanel>
+            <Button x:Name="CheckButton" DockPanel.Dock="Right" Click="Check_Click" Padding="18,6" Margin="8,0,0,0" Content="{l:T Check}" />
+            <PasswordBox x:Name="AddressBox" Padding="10,7" />
+        </DockPanel>
+        <TextBlock x:Name="CheckText" Style="{StaticResource Secondary}" Margin="2,8,0,0" TextWrapping="Wrap"
+                   Text="{l:T 'Whoever knows this address can read the calendar, so it is hidden here and stored encrypted. Other calendars in the iCal format work too.'}" />
+
+        <Grid Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,20,0">
+                <TextBlock Text="{l:T Name}" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                <TextBox x:Name="NameBox" Padding="10,7" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{l:T Color}" Style="{StaticResource SectionTitle}" Margin="0,0,0,6" />
+                <l:ColorBox x:Name="ColorPick" />
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+            <Button Content="{l:T Cancel}" IsCancel="True" Padding="18,6" Margin="0,0,8,0" />
+            <Button x:Name="OkButton" Content="{l:T OK}" Click="Ok_Click" Style="{DynamicResource AccentButtonStyle}" Padding="26,6" />
+        </StackPanel>
+    </StackPanel>
+</Window>

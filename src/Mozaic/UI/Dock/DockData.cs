@@ -49,7 +49,25 @@ internal sealed class DockData
     public List<DockApp> Apps { get; } = new();
     public IReadOnlyList<TrayItem> Tray { get; set; } = Array.Empty<TrayItem>();
     public SystemState System { get; set; } = SystemState.Unknown;
-    public PixelImage StartIcon { get; } = Glass.StartLogo();
+    /// <summary>The neumorphic skin, or null for the glass.</summary>
+    public required Func<NeuSkin?> GetSkin { get; init; }
+    public NeuSkin? Skin => GetSkin();
+
+    private readonly PixelImage _glassLogo = Glass.StartLogo();
+    private PixelImage? _plainLogo;
+    private uint _plainLogoColor;
+
+    public PixelImage StartIcon
+    {
+        get
+        {
+            if (Skin is not { } skin) return _glassLogo;
+            if (_plainLogo != null && _plainLogoColor == skin.Palette.Accent) return _plainLogo;
+            _plainLogoColor = skin.Palette.Accent;
+            return _plainLogo = Glass.StartLogo(_plainLogoColor);
+        }
+    }
+
     /// <summary>Where each notification area icon is (told to programs that ask).</summary>
     public Action<TrayItem, Rect>? TrayIconPlaced { get; init; }
 
@@ -57,21 +75,14 @@ internal sealed class DockData
     public DockConfig Dock => Config.Dock;
 }
 
-/// <summary>Size and place of one dock (one monitor).</summary>
-internal sealed class DockView
+/// <summary>Size and place of one dock (one monitor). It sits at the lower edge of its area.</summary>
+internal sealed class DockView : GlassView
 {
     public required DockData Data { get; init; }
-    /// <summary>The part of the monitor the dock belongs to; it sits at its lower edge.</summary>
-    public Rect Area { get; set; }
-    public int Dpi { get; set; } = 96;
-    public Backdrop? Backdrop { get; set; }
+    public override MozaicConfig Config => Data.Config;
+    public override NeuSkin? Skin => Data.Skin;
     /// <summary>Smaller than configured when there are too many programs for the monitor.</summary>
     public int IconSize { get; set; } = 48;
-    /// <summary>Nothing is put on the screen: the pictures are only rendered (--render-dock).</summary>
-    public bool Headless { get; init; }
-
-    public double Scale => Dpi / 96.0;
-    public int S(double v) => (int)Math.Round(v * Dpi / 96.0);
 
     // Above and below the icons: room for the glass edge, and for the lamps and the reflection.
     private const int RoomAbove = 8, RoomBelow = 13;
@@ -81,13 +92,8 @@ internal sealed class DockView
     public int PanelHeight => S(Data.Dock.IconSize + RoomAbove + RoomBelow);
     /// <summary>Lower edge of the icons.</summary>
     public int Baseline => PanelBottom - S(RoomBelow) - (S(Data.Dock.IconSize) - IconSize) / 2;
-    public int ShadowRoom => (int)Math.Ceiling(Glass.ShadowRoom * Scale);
-
-    public GlassStyle Style => new(Data.Dock.Colors.Background, Data.Dock.Opacity / 100.0, 20 * Scale, Scale);
 
     /// <summary>Height of the strip at the bottom of the monitor that windows must leave free.</summary>
     public static int StripHeight(DockConfig c, int dpi) =>
         (int)Math.Round((c.IconSize + RoomAbove + RoomBelow + c.Margin + Math.Min(c.Margin, 4)) * dpi / 96.0);
-
-    public IntPtr Font(double points, int weight) => Fonts.Get(Data.Config.Font.Family, points, Dpi, weight);
 }

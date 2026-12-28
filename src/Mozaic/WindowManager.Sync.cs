@@ -1,4 +1,5 @@
 using Mozaic.Core;
+using Mozaic.Core.Neumorphism;
 using Mozaic.Native;
 using Mozaic.Platform;
 using Mozaic.State;
@@ -41,10 +42,12 @@ internal sealed partial class WindowManager
         BorderWidth = Scale(output, Config.BorderWidth),
         TabHeight = TabHeightFor(output),
         TitleBars = Config.TitleBars,
-        TitleGap = Scale(output, 2),
+        TitleGap = Scale(output, Skin != null ? 4 : 2),
+        Bezel = Skin is { } skin ? Scale(output, skin.Bezel) : null,
     };
 
-    public int TabHeightFor(Node output) => Fonts.LineHeight(Config.Font.Size, output.Dpi) + Scale(output, 6);
+    // Raised and recessed titles need a bit more room.
+    public int TabHeightFor(Node output) => Fonts.LineHeight(Config.Font.Size, output.Dpi) + Scale(output, Skin != null ? 12 : 6);
 
     private void Apply()
     {
@@ -67,6 +70,7 @@ internal sealed partial class WindowManager
 
     private void ApplyCore()
     {
+        Tree.ArrangeMainLayouts();
         var tabBars = LayoutEngine.Compute(Tree, LayoutSettingsFor);
         if (Paused)
         {
@@ -109,6 +113,7 @@ internal sealed partial class WindowManager
         RaiseFloating();
         UpdateFocusFrame();
         UpdateEffects();
+        UpdatePlates();
         PersistHidden();
         _placements.SaveIfChanged();
         _state.ScheduleSave(this);
@@ -146,7 +151,14 @@ internal sealed partial class WindowManager
             var n = mw.Node;
             if (!n.Visible || mw.HiddenByUs) continue;
             uint color;
-            if (n.Urgent) color = Config.Urgent.ChildBorder;
+            if (Skin is { } skin)
+            {
+                // The plates show what is active; the border only has to disappear into them.
+                bool active = n == focusedWin || group?.Contains(n) == true;
+                color = n.Urgent ? skin.Palette.Urgent : active && (skin.AccentLine || n.InFloating) ? skin.Palette.Accent
+                    : NeuPalette.Mix(skin.Palette.Floor, skin.Palette.Shadow, 0.12);
+            }
+            else if (n.Urgent) color = Config.Urgent.ChildBorder;
             else if (n == focusedWin || group?.Contains(n) == true) color = Config.Focused.ChildBorder;
             else if (inactiveFocus.Contains(n)) color = Config.FocusedInactive.ChildBorder;
             else color = Config.Unfocused.ChildBorder;
@@ -219,7 +231,7 @@ internal sealed partial class WindowManager
     private void UpdateFocusFrame()
     {
         var win = Tree.FocusedWindow;
-        if (Config.BorderWidth <= 0 || win == null || win.InFloating || win.Fullscreen || !win.Visible ||
+        if (Skin != null || Config.BorderWidth <= 0 || win == null || win.InFloating || win.Fullscreen || !win.Visible ||
             win.Tag is not ManagedWindow mw || mw.NativeMaximized || mw.NativeFullscreen || mw.InMoveSize)
         {
             _frame.Hide();
@@ -277,11 +289,17 @@ internal sealed partial class WindowManager
             bar.SetShown(!IsCovered(o));
             bar.Invalidate();
         }
-        foreach (var o in Tree.Outputs) _dock.SetManagedFullscreen(o, IsCovered(o));
+        bool changed = false;
+        foreach (var o in Tree.Outputs) changed |= Cover.SetManaged(o, IsCovered(o));
+        if (changed)
+        {
+            _dock.UpdateVisibility();
+            _side.UpdateVisibility();
+        }
         _dock.ScheduleRefresh();
     }
 
-    /// <summary>A fullscreen or maximized window hides the bar and the dock of its monitor.</summary>
+    /// <summary>A fullscreen or maximized window hides the bar, the dock and the side column of its monitor.</summary>
     private bool IsCovered(Node output)
     {
         if (output.CurrentWorkspace == null) return false;

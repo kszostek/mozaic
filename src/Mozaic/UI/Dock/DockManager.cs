@@ -21,8 +21,7 @@ internal sealed class DockManager : IDockActions
     private readonly FrameClock _clock;
     private readonly WindowsTaskbar _taskbar;
     private readonly Dictionary<Node, Dock> _docks = new();
-    private readonly Dictionary<Node, IntPtr> _covering = new();
-    private readonly HashSet<Node> _managedFullscreen = new();
+    private readonly BackdropLoader _backdrops;
 
     private readonly Dictionary<IntPtr, AppInfo?> _windowApps = new(); // null = asked, no answer yet
     private readonly Dictionary<IntPtr, long> _firstSeen = new();
@@ -35,15 +34,16 @@ internal sealed class DockManager : IDockActions
     private nuint _refreshTimer, _pollTimer, _minuteTimer;
     private int _polls;
     private bool _polling, _hidden, _taskbarForced, _stopped;
-    private string _backdropKey = "";
 
     public DockManager(WindowManager wm)
     {
         _wm = wm;
+        _backdrops = new BackdropLoader(wm);
         _taskbar = new WindowsTaskbar(Path.Combine(wm.Options.DataDir, "taskbar-hidden.txt"));
         _data = new DockData
         {
             GetConfig = () => wm.Config,
+            GetSkin = () => wm.Skin,
             Graph = kind => wm.Perf.Get(kind),
             Actions = this,
             TrayIconPlaced = (item, r) => { if (_tray != null) _tray.Positions[item.Key] = r; },
@@ -128,7 +128,6 @@ internal sealed class DockManager : IDockActions
         {
             _docks[o].Destroy();
             _docks.Remove(o);
-            _covering.Remove(o);
         }
         foreach (var o in _wm.Tree.Outputs)
         {
@@ -282,7 +281,7 @@ internal sealed class DockManager : IDockActions
                 UpdateVisibility();
                 break;
             case C.EVENT_OBJECT_LOCATIONCHANGE:
-                if (hwnd == User32.GetForegroundWindow() || _covering.ContainsValue(hwnd)) UpdateVisibility();
+                if (_wm.Cover.Concerns(hwnd)) UpdateVisibility();
                 break;
         }
     }
@@ -403,39 +402,11 @@ internal sealed class DockManager : IDockActions
     // Visibility: nothing may cover a game or a film
     // =====================================================================================
 
-    /// <summary>Told by the window manager after every layout pass.</summary>
-    public void SetManagedFullscreen(Node output, bool fullscreen)
-    {
-        if (fullscreen ? _managedFullscreen.Add(output) : _managedFullscreen.Remove(output)) UpdateVisibility();
-    }
-
-    private static bool Covers(IntPtr hwnd, Rect monitor)
-    {
-        if (!User32.IsWindow(hwnd) || !User32.IsWindowVisible(hwnd) || User32.IsIconic(hwnd) || WindowQuery.IsCloaked(hwnd)) return false;
-        var r = WindowQuery.FrameRect(hwnd);
-        return r.Left <= monitor.Left && r.Top <= monitor.Top && r.Right >= monitor.Right && r.Bottom >= monitor.Bottom;
-    }
-
-    private void UpdateVisibility()
+    public void UpdateVisibility()
     {
         if (_docks.Count == 0) return;
-        var fg = User32.GetForegroundWindow();
-        // The desktop, the Start menu or Task View cover the screen too, but they are no reason to hide.
-        if (fg != 0 && !Win32Window.IsOwnWindow(fg) && WindowQuery.Pid(fg) != WindowQuery.OwnPid && _wm.Options.ManageOnly == null &&
-            !WindowRules.IsSystemClass(WindowQuery.ClassName(fg)))
-        {
-            var r = WindowQuery.FrameRect(fg);
-            if (_wm.OutputAt(r.CenterX, r.CenterY) is { } on)
-            {
-                if (Covers(fg, on.OutputRect)) _covering[on] = fg;
-                else _covering.Remove(on);
-            }
-        }
-        foreach (var (o, dock) in _docks)
-        {
-            if (_covering.TryGetValue(o, out var hwnd) && !Covers(hwnd, o.OutputRect)) _covering.Remove(o);
-            dock.SetShown(!_managedFullscreen.Contains(o) && !_covering.ContainsKey(o));
-        }
+        _wm.Cover.Update();
+        foreach (var (o, dock) in _docks) dock.SetShown(!_wm.Cover.IsCovered(o));
     }
 
     // =====================================================================================
@@ -448,7 +419,7 @@ internal sealed class DockManager : IDockActions
         _taskbar.Enforce();
         UpdateVisibility();
         int n = _polls++;
-        if (_polling || n % 2 != 0) return;
+        if (_polling || n % 2 != 0 || _wm.GameMode) return;
         bool wallpaper = n % 20 == 0; // slideshows
         _polling = true;
         ShellApps.Post(() =>
@@ -481,29 +452,12 @@ internal sealed class DockManager : IDockActions
     /// <summary>The picture behind the glass, when the wallpaper, a monitor or the dock's size changed.</summary>
     public void UpdateBackdrops()
     {
-        if (_docks.Count == 0) return;
-        var places = _docks.Select(d => (Output: d.Key, Monitor: d.Key.OutputRect, Area: BackdropArea(d.Value.View))).ToList();
-        var screen = _wm.Tree.Outputs.Select(o => o.OutputRect).Aggregate((a, b) =>
-            new Rect(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom)));
-        var oldKey = _backdropKey;
-        ShellApps.Post(() =>
+        if (_wm.Skin != null) return; // only glass shows what is behind it
+        _backdrops.Update(_docks.Select(d => (d.Key, BackdropArea(d.Value.View))).ToList(), (o, picture) =>
         {
-            var pictures = new List<(Node, Backdrop)>();
-            var sources = places.Select(p => Wallpaper.Find(p.Monitor)).ToList();
-            var key = string.Join('|', places.Zip(sources, (p, s) => $"{p.Area};{s}"));
-            if (key == oldKey) return;
-            for (int i = 0; i < places.Count; i++)
-                pictures.Add((places[i].Output, Wallpaper.Render(sources[i]!, places[i].Monitor, screen, places[i].Area, 4, blur: true)));
-            Dispatcher.Post(() =>
-            {
-                _backdropKey = key;
-                foreach (var (o, picture) in pictures)
-                {
-                    if (!_docks.TryGetValue(o, out var dock)) continue;
-                    dock.View.Backdrop = picture;
-                    foreach (var p in dock.Panels) p.Refresh();
-                }
-            });
+            if (!_docks.TryGetValue(o, out var dock)) return;
+            dock.View.Backdrop = picture;
+            foreach (var p in dock.Panels) p.Refresh();
         });
     }
 

@@ -124,7 +124,8 @@ internal sealed class Launcher : Win32Window
     private static readonly string[] ExtraCommands =
     {
         "settings", "cheatsheet", "reload", "restart", "balance", "retile", "pause", "focus last", "layout toggle all", "layout splith",
-        "layout splitv", "layout stacking", "layout tabbed", "floating toggle", "sticky toggle", "fullscreen toggle",
+        "layout splitv", "layout stacking", "layout tabbed", "layout main toggle", "swap main", "undo", "redo",
+        "game_mode toggle", "sidebar toggle", "floating toggle", "sticky toggle", "fullscreen toggle",
         "move position center", "move workspace to output next", "focus output next", "workspace back_and_forth",
         "gaps inner current plus 4", "gaps inner current minus 4", "gaps inner current set 0", "gaps outer current toggle 12",
         "bar mode toggle", "dock toggle", "taskbar toggle", "scratchpad show", "move scratchpad", "kill", "launcher windows",
@@ -409,6 +410,11 @@ internal sealed class Launcher : Win32Window
         var font = Fonts.Get(cfg.Font.Family, cfg.Font.Size + 1, _dpi);
         var small = Fonts.Get(cfg.Font.Family, Math.Max(7, cfg.Font.Size - 1), _dpi);
         uint bg = 0x1E1E1E, fg = 0xF0F0F0, dim = 0x8A8A8A;
+        if (_wm.Skin is { } skin)
+        {
+            Neu.Paint(c, skin, (cc, surface) => PaintSoft(cc, surface, skin, font, small));
+            return;
+        }
         c.Fill(new Rect(0, 0, c.Width, c.Height), bg);
         c.Frame(new Rect(0, 0, c.Width, c.Height), cfg.Focused.Border, 1);
         int pad = S(12);
@@ -438,6 +444,41 @@ internal sealed class Launcher : Win32Window
             c.Text(item.Name, new Rect(r.Left + S(8), r.Top, r.Left + S(8) + nameWidth, r.Bottom), i == _sel ? cfg.Focused.Text : fg, C.DT_LEFT);
             c.SetFont(small);
             c.Text(item.Detail, new Rect(r.Left + S(20) + nameWidth, r.Top, r.Right - S(8), r.Bottom), i == _sel ? cfg.Focused.Text : dim, C.DT_RIGHT);
+        }
+    }
+
+    /// <summary>The neumorphic look: what is typed lies in a recess, the selected entry is raised.</summary>
+    private void PaintSoft(Canvas c, LayeredSurface surface, NeuSkin skin, IntPtr font, IntPtr small)
+    {
+        var p = skin.Palette;
+        double s = _dpi / 96.0, depth = Math.Min(skin.Depth, 5) * s;
+        int rh = RowHeight, pad = S(12);
+        var input = new Rect(pad, S(6), c.Width - pad, S(6) + rh);
+        Neu.Shape(surface, input.Inset(-S(4), 0, -S(4), S(2)), 10 * s, -1, depth, skin);
+        c.SetFont(font);
+        string prompt = L.T(_mode switch { LauncherMode.Windows => "window › ", LauncherMode.Commands => "command › ", _ => "run › " });
+        int left = input.Left + S(8), pw = c.MeasureWidth(prompt);
+        c.Text(prompt, new Rect(left, input.Top, input.Right, input.Bottom), p.AccentText, C.DT_LEFT);
+        c.Text(_query + "▏", new Rect(left + pw, input.Top, input.Right - S(8), input.Bottom), p.Text, C.DT_LEFT);
+
+        int top = input.Bottom + S(4);
+        if (_shown.Count == 0)
+        {
+            string msg = L.T(_mode == LauncherMode.Apps && s_apps == null ? "indexing applications…" : "no matches");
+            c.Text(msg, new Rect(left, top, c.Width - pad, top + rh), p.Dim, C.DT_LEFT);
+            return;
+        }
+        for (int i = 0; i < _shown.Count; i++)
+        {
+            var item = _shown[i];
+            var r = new Rect(S(6), top + i * rh, c.Width - S(6), top + (i + 1) * rh);
+            bool selected = i == _sel;
+            if (selected) Neu.Shape(surface, r.Inset(S(3), S(4), S(3), S(4)), 9 * s, 1, depth * 0.7, skin);
+            c.SetFont(font);
+            int nameWidth = Math.Min(c.MeasureWidth(item.Name), r.Width * 2 / 3);
+            c.Text(item.Name, new Rect(r.Left + S(14), r.Top, r.Left + S(14) + nameWidth, r.Bottom), selected ? p.AccentText : p.Text, C.DT_LEFT);
+            c.SetFont(small);
+            c.Text(item.Detail, new Rect(r.Left + S(26) + nameWidth, r.Top, r.Right - S(14), r.Bottom), p.Dim, C.DT_RIGHT);
         }
     }
 

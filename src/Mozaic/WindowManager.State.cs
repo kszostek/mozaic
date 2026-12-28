@@ -44,6 +44,7 @@ internal sealed partial class WindowManager
                         if (BuildNode(f, idMap, hiddenSet, ref restored) is { } k) Tree.RestoreAttach(k, ws, true);
                     Tree.FixPercent(ws);
                     RestoreFocusOrder(ws, wsEl, idMap);
+                    RestoreMainLayout(ws, wsEl, idMap);
                     if (name == current && ws.Parent == output) Tree.SetVisibleWorkspace(ws);
                 }
             }
@@ -75,6 +76,18 @@ internal sealed partial class WindowManager
 
     private static LayoutKind ReadLayout(JsonElement e, string prop, LayoutKind fallback) =>
         e.TryGetProperty(prop, out var v) && Tree.TryParseLayout(v.GetString() ?? "", out var l) ? l : fallback;
+
+    private static void RestoreMainLayout(Node ws, JsonElement e, Dictionary<int, Node> idMap)
+    {
+        ws.MainLayout = e.TryGetProperty("main_layout", out var on) ? on.ValueKind == JsonValueKind.True : ws.MainLayout;
+        if (!ws.MainLayout || !e.TryGetProperty("main_window", out var main) || !idMap.TryGetValue(main.GetInt32(), out var window)) return;
+        ws.MainWindow = window;
+        if (e.TryGetProperty("main_percent", out var p) && p.GetDouble() is > 0 and var percent) ws.MainPercent = percent;
+        foreach (var (list, left) in new[] { ("main_left", true), ("main_right", false) })
+            if (e.TryGetProperty(list, out var ids))
+                foreach (var id in ids.EnumerateArray())
+                    if (idMap.TryGetValue(id.GetInt32(), out var w)) ws.MainSides[w] = left;
+    }
 
     private static void RestoreFocusOrder(Node parent, JsonElement e, Dictionary<int, Node> idMap)
     {

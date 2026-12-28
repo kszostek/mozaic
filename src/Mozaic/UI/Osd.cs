@@ -55,6 +55,17 @@ internal sealed class Osd : Win32Window
     {
         var cfg = _wm.Config;
         var full = new Rect(0, 0, c.Width, c.Height);
+        if (_wm.Skin is { } skin)
+        {
+            Neu.Paint(c, skin, (cc, surface) =>
+            {
+                double s = _dpi / 96.0;
+                Neu.Shape(surface, full.Inset((int)Math.Round(9 * s)), 12 * s, -1, skin.Depth * s, skin);
+                cc.SetFont(Fonts.Get(cfg.Font.Family, FontSize, _dpi, bold: true));
+                cc.Text(_text, full, skin.Palette.AccentText, C.DT_CENTER);
+            });
+            return;
+        }
         c.Fill(full, 0x1E1E1E);
         c.Frame(full, cfg.Focused.Indicator, Math.Max(2, (int)Math.Round(2 * _dpi / 96.0)));
         c.SetFont(Fonts.Get(cfg.Font.Family, FontSize, _dpi, bold: true));

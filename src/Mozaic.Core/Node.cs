@@ -84,6 +84,14 @@ public sealed class Node
     /// <summary>Layout that new windows on an empty workspace get wrapped in (stacked/tabbed); null = plain split.</summary>
     public LayoutKind? WorkspaceLayout { get; set; }
 
+    /// <summary>One big window, the others in columns next to it (see <see cref="Tree.ArrangeMainLayouts"/>).</summary>
+    public bool MainLayout { get; set; }
+    public Node? MainWindow { get; set; }
+    /// <summary>Share of the width the main window has or had when there was something next to it.</summary>
+    public double? MainPercent { get; set; }
+    /// <summary>The windows next to the main one: in the left column (true) or in the right one.</summary>
+    public Dictionary<Node, bool> MainSides { get; } = new();
+
     // ---- Output properties
     public Rect OutputRect { get; set; }
     public Rect WorkArea { get; set; }
@@ -97,6 +105,10 @@ public sealed class Node
     public Rect Rect { get; set; }
     public Rect WindowRect { get; set; }
     public bool Visible { get; set; }
+    /// <summary>The plate a tiled window sits on (with its title or tabs), when the skin draws plates.</summary>
+    public Rect PlateRect { get; set; }
+    /// <summary>The plate and its share of the space around it; those of all windows cover the workspace.</summary>
+    public Rect PlateCell { get; set; }
 
     public int Number => WorkspaceNames.ParseNumber(Name);
     public bool IsWindow => Kind == NodeKind.Window;

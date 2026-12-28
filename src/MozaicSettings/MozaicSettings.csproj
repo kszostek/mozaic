@@ -25,6 +25,8 @@
     <Compile Include="..\Shared\KeyboardModel.cs" Link="Shared\KeyboardModel.cs" />
     <Compile Include="..\Shared\KeyboardLighting.cs" Link="Shared\KeyboardLighting.cs" />
     <Compile Include="..\Shared\TaskbarPins.cs" Link="Shared\TaskbarPins.cs" />
+    <Compile Include="..\Shared\CalendarStore.cs" Link="Shared\CalendarStore.cs" />
+    <Compile Include="..\Shared\GoogleAccount.cs" Link="Shared\GoogleAccount.cs" />
     <Resource Include="..\Mozaic\mozaic.ico" Link="mozaic.ico" />
   </ItemGroup>
 

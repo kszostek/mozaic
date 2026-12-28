@@ -36,6 +36,39 @@ internal static unsafe class InputHooks
 
     public static volatile bool KeyboardEnabled = true;
 
+    // While a game is played: no mouse hook at all (games move the mouse up to 8000 times a second), and of the
+    // shortcuts only those of the game mode itself.
+    private static volatile bool s_gameMode;
+    private static volatile bool s_mouse;
+
+    public static bool GameMode => s_gameMode;
+    public static bool MouseHooked => s_mouseHook != 0;
+
+    public static void SetGameMode(bool on)
+    {
+        if (s_gameMode == on) return;
+        s_gameMode = on;
+        if (on) s_dragging = false;
+        // Hooks belong to the thread that set them.
+        if (s_threadId != 0) User32.PostThreadMessageW(s_threadId, HooksChanged, 0, 0);
+    }
+
+    private const uint HooksChanged = 0x8000 + 1; // WM_APP + 1
+
+    private static void UpdateMouseHook()
+    {
+        bool want = s_mouse && !s_gameMode;
+        if (want == (s_mouseHook != 0)) return;
+        if (want)
+        {
+            s_mouseHook = User32.SetWindowsHookExW(C.WH_MOUSE_LL, &MouseProc, Kernel32.GetModuleHandleW(null), 0);
+            if (s_mouseHook == 0) Log.Error("mouse hook failed: " + Marshal.GetLastPInvokeError());
+            return;
+        }
+        User32.UnhookWindowsHookEx(s_mouseHook);
+        s_mouseHook = 0;
+    }
+
     // Physical key state as seen by the hook. GetAsyncKeyState can't be used for keys we swallow
     // (a swallowed event never updates it), e.g. to find out whether a hotkey is still held.
     private static readonly bool[] s_physDown = new bool[256];
@@ -151,15 +184,17 @@ internal static unsafe class InputHooks
             s_kbHook = User32.SetWindowsHookExW(C.WH_KEYBOARD_LL, &KeyboardProc, mod, 0);
             if (s_kbHook == 0) Log.Error("keyboard hook failed: " + Marshal.GetLastPInvokeError());
         }
-        if (mouse)
-        {
-            s_mouseHook = User32.SetWindowsHookExW(C.WH_MOUSE_LL, &MouseProc, mod, 0);
-            if (s_mouseHook == 0) Log.Error("mouse hook failed: " + Marshal.GetLastPInvokeError());
-        }
+        s_mouse = mouse;
+        UpdateMouseHook();
         s_started.Set();
         MSG msg;
         while (User32.GetMessageW(&msg, 0, 0, 0) > 0)
         {
+            if (msg.hwnd == 0 && msg.message == HooksChanged)
+            {
+                UpdateMouseHook();
+                continue;
+            }
             User32.TranslateMessage(&msg);
             User32.DispatchMessageW(&msg);
         }
@@ -199,7 +234,8 @@ internal static unsafe class InputHooks
                     if (down && !KeyNames.IsModifierVk(vk))
                     {
                         var mods = CurrentModifiers();
-                        if (s_bindings.TryGetValue(s_mode, out var map) && map.TryGetValue(new KeyCombo(mods, vk), out var b))
+                        if (s_bindings.TryGetValue(s_mode, out var map) && map.TryGetValue(new KeyCombo(mods, vk), out var b) &&
+                            (!s_gameMode || b.Command.StartsWith("game_mode", StringComparison.OrdinalIgnoreCase)))
                         {
                             if (b.OnRelease) s_pendingRelease[vk] = b;
                             else Fire(b.Command, vk, mods);

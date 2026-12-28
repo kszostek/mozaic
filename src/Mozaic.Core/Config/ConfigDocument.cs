@@ -61,7 +61,7 @@ public sealed class ConfigDocument
                 string first = tokens.Count > 0 ? tokens[0] : "";
                 string name = first switch
                 {
-                    "bar" or "dock" => first,
+                    "bar" or "dock" or "neumorphism" or "sidebar" or "game_mode" => first,
                     "colors" when block is "bar" or "dock" => block + ".colors",
                     "mode" => "mode:" + (tokens.FirstOrDefault(x => x != "mode" && !x.StartsWith("--", StringComparison.Ordinal) && x != "{") ?? ""),
                     _ => "?" + first,
@@ -181,7 +181,7 @@ public sealed class ConfigDocument
             // After the last plain setting (before bindings, modes and the bar), or after the header comment.
             var nonSettings = new HashSet<string>
             {
-                "bindsym", "bindcode", "mode", "bar", "dock", "exec", "exec_always", "for_window", "assign", "no_focus",
+                "bindsym", "bindcode", "mode", "bar", "dock", "neumorphism", "sidebar", "game_mode", "exec", "exec_always", "for_window", "assign", "no_focus",
                 "ignore", "workspace", "include", "}",
             };
             int lastSetting = -1;

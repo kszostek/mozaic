@@ -91,9 +91,13 @@ public static partial class KeyboardLabels
                     "toggle" => a2 == "all" ? L.T("next layout") : L.T("toggle split"),
                     "splith" => L.T("split ⇆"),
                     "splitv" => L.T("split ⇅"),
+                    "main" => L.T("main window"),
                     _ => L.T("layout"),
                 }, KeyCategory.Layout);
             case "balance": return (L.T("balance"), KeyCategory.Layout);
+            case "undo": return (L.T("undo"), KeyCategory.Layout);
+            case "redo": return (L.T("redo"), KeyCategory.Layout);
+            case "swap": return (a1 == "main" ? L.T("make main") : L.T("swap"), KeyCategory.Layout);
             case "fullscreen": return (L.T("full screen"), KeyCategory.Window);
             case "floating": return (L.T("floating"), KeyCategory.Window);
             case "sticky": return (L.T("sticky"), KeyCategory.Window);
@@ -148,6 +152,9 @@ public static partial class KeyboardLabels
             case "settings": return (L.T("settings"), KeyCategory.System);
             case "pause": return (L.T("pause"), KeyCategory.System);
             case "cheatsheet": return (L.T("cheat sheet"), KeyCategory.System);
+            case "skin": return (L.T("skin"), KeyCategory.System);
+            case "sidebar": return (L.T("side column"), KeyCategory.System);
+            case "game_mode": return (L.T("game mode"), KeyCategory.System);
             default: return (t[0], KeyCategory.Other);
         }
     }

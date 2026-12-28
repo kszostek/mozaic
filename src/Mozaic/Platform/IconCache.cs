@@ -22,7 +22,23 @@ internal static unsafe class IconCache
         return icon;
     }
 
-    public static void Forget(IntPtr hwnd) => s_byWindow.Remove(hwnd);
+    private static readonly Dictionary<IntPtr, PixelImage?> s_images = new();
+
+    /// <summary>The same icon as pixels, for surfaces with transparency.</summary>
+    public static PixelImage? Image(ManagedWindow mw)
+    {
+        var icon = Get(mw);
+        if (icon == 0) return null;
+        if (s_images.TryGetValue(icon, out var image)) return image;
+        if (s_images.Count > 200) s_images.Clear();
+        return s_images[icon] = PixelImage.FromIcon(icon);
+    }
+
+    public static void Forget(IntPtr hwnd)
+    {
+        // The handle may soon stand for another icon.
+        if (s_byWindow.Remove(hwnd, out var icon)) s_images.Remove(icon);
+    }
 
     private static IntPtr Query(ManagedWindow mw)
     {

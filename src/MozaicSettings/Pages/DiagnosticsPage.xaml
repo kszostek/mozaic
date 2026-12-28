@@ -7,7 +7,7 @@
             <TextBlock Text="{l:T Diagnostics}" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSubtitle}"
                        Text="{l:T 'See which windows Mozaic manages and why others are left alone. Run any i3 command.'}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button Content="{l:T Reload}" Click="Reload_Click" Padding="12,5" Margin="0,0,6,0" />
@@ -16,8 +16,8 @@
                     </StackPanel>
                     <TextBlock x:Name="Info" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </DockPanel>
-            </Border>
-            <Border Style="{StaticResource Card}">
+            </l:SoftBorder>
+            <l:SoftBorder Style="{StaticResource Card}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Click="Run_Click" Padding="14,5" Margin="8,0,0,0" Style="{DynamicResource AccentButtonStyle}">
                         <StackPanel Orientation="Horizontal">
@@ -28,7 +28,7 @@
                     <TextBlock Text="{l:T Command}" VerticalAlignment="Center" Margin="0,0,12,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <TextBox x:Name="CommandBox" FontFamily="{StaticResource MonoFont}" KeyDown="CommandBox_KeyDown" />
                 </DockPanel>
-            </Border>
+            </l:SoftBorder>
             <TextBlock x:Name="CommandResult" Style="{StaticResource Secondary}" Margin="4,0,0,4" FontFamily="{StaticResource MonoFont}" />
             <DockPanel Margin="0,14,0,8">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

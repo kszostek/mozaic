@@ -9,6 +9,16 @@ public partial class App : Application
     public static string Instance { get; private set; } = "";
     public static string? StartPage { get; private set; }
 
+    /// <summary>Where Mozaic keeps its data (log, layout, calendars).</summary>
+    public static string DataDir
+    {
+        get
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mozaic");
+            return Instance.Length == 0 ? root : Path.Combine(root, "instances", Instance);
+        }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -16,6 +26,7 @@ public partial class App : Application
         // empty white window. A settings window does not need the GPU. MOZAIC_RENDER=hardware opts back in.
         if (Environment.GetEnvironmentVariable("MOZAIC_RENDER") != "hardware")
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+        bool rendering = e.Args.Any(a => a is "--render-to" or "--render-guide");
         DispatcherUnhandledException += (_, ex) =>
         {
             try
@@ -25,8 +36,9 @@ public partial class App : Application
             catch (IOException)
             {
             }
-            MessageBox.Show(ex.Exception.Message, "Mozaic Settings", MessageBoxButton.OK, MessageBoxImage.Error);
             ex.Handled = true;
+            if (rendering) Environment.Exit(1); // nobody is there to close a message
+            MessageBox.Show(ex.Exception.Message, "Mozaic Settings", MessageBoxButton.OK, MessageBoxImage.Error);
         };
         string? config = null, renderGuide = null, renderFile = null;
         int renderHeight = 1000;
@@ -55,7 +67,10 @@ public partial class App : Application
         if (renderFile != null)
         {
             // Documentation / test helper: renders the window (on --page) to a PNG without showing it on screen.
-            RenderWindow(new MainWindow(ConfigPath), renderFile, 1280, Math.Clamp(renderHeight, 400, 4000));
+            var main = new MainWindow(ConfigPath);
+            if (StartPage == "google") RenderWindow(new Dialogs.GoogleDialog(null), renderFile, 720, renderHeight);
+            else if (StartPage == "add-calendar") RenderWindow(new Dialogs.AddCalendarsDialog(Array.Empty<Calendars.CalendarSource>()), renderFile, 720, renderHeight);
+            else RenderWindow(main, renderFile, 1280, Math.Clamp(renderHeight, 400, 4000));
             Shutdown(0);
             return;
         }
@@ -75,6 +90,7 @@ public partial class App : Application
         {
             Background = background, Child = root, Width = width, Height = height, DataContext = window.DataContext,
         };
+        Soft.SetPalette(host, Soft.Current);
         host.Measure(new Size(width, height));
         host.Arrange(new Rect(0, 0, width, height));
         host.UpdateLayout();

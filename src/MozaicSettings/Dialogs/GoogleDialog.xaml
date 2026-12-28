@@ -1,0 +1,48 @@
+<Window x:Class="Mozaic.Settings.Dialogs.GoogleDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:Mozaic.Settings"
+        Title="{l:T Connect a Google account}" Width="720" SizeToContent="Height" WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        ShowInTaskbar="False">
+    <Window.Resources>
+        <Style x:Key="Step" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="20" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+        <Style x:Key="StepTitle" TargetType="TextBlock" BasedOn="{StaticResource Step}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="26,20,26,22">
+        <TextBlock Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="2,0,0,10"
+                   Text="{l:T 'Google only lets programs in that are registered with it. You do that once, for yourself: the access belongs to you and only works with your account. Use the same Google account in every step.'}" />
+        <l:SoftBorder Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource StepTitle}" Text="{l:T '1. Create the access'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{l:T 'As the application type choose “Desktop app”, accept the terms and click “Continue”. Then click “Download JSON”: this file is only offered once.'}" />
+                <Button Click="Create_Click" Padding="14,6" Margin="0,8,0,0" HorizontalAlignment="Left" Content="{l:T Open the Google page}" />
+            </StackPanel>
+        </l:SoftBorder>
+        <l:SoftBorder Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource StepTitle}" Text="{l:T '2. Switch on the calendar and the tasks'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{l:T 'Select the project from step 1 (Google calls it “personal-mode-app” if you did not change the name) and confirm.'}" />
+                <Button Click="Enable_Click" Padding="14,6" Margin="0,8,0,0" HorizontalAlignment="Left" Content="{l:T Open the Google page}" />
+            </StackPanel>
+        </l:SoftBorder>
+        <l:SoftBorder Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource StepTitle}" Text="{l:T '3. Choose the downloaded file and sign in'}" />
+                <TextBlock Style="{StaticResource Step}" Text="{l:T 'You sign in on Google’s own page in your browser. Mozaic can only read the calendars and tasks, and never sees your password.'}" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button x:Name="FileButton" Click="File_Click" Padding="14,6" Margin="0,0,10,0" Content="{l:T Choose file…}" />
+                    <Button x:Name="SignInButton" Click="SignIn_Click" Padding="14,6" Style="{DynamicResource AccentButtonStyle}" IsEnabled="False" Content="{l:T Sign in with Google}" />
+                </WrapPanel>
+                <TextBlock x:Name="StatusText" Style="{StaticResource Secondary}" TextWrapping="Wrap" Margin="2,10,0,0" />
+            </StackPanel>
+        </l:SoftBorder>
+        <Button Content="{l:T Cancel}" IsCancel="True" Padding="18,6" Margin="0,18,0,0" HorizontalAlignment="Right" />
+    </StackPanel>
+</Window>

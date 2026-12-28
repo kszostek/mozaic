@@ -92,7 +92,8 @@ internal abstract unsafe class Win32Window
                 try
                 {
                     User32.GetClientRect(hwnd, out var rc);
-                    using var canvas = new Canvas(hdc, rc.Right - rc.Left, rc.Bottom - rc.Top);
+                    int w = rc.Right - rc.Left, h = rc.Bottom - rc.Top;
+                    using var canvas = win.Buffered ? new Canvas(hdc, w, h) : Canvas.Direct(hdc, w, h);
                     win.OnPaint(canvas);
                 }
                 finally
@@ -119,6 +120,22 @@ internal abstract unsafe class Win32Window
     }
 
     protected virtual void OnPaint(Canvas canvas) { }
+
+    /// <summary>WM_PAINT draws into a bitmap first (no flicker).</summary>
+    protected virtual bool Buffered => true;
+
+    /// <summary>What a layered window shows, and where on the screen; null for windows that paint.</summary>
+    public virtual (LayeredSurface Pixels, int X, int Y)? Picture => null;
+
+    /// <summary>Mozaic's window with this handle, if it is one.</summary>
+    public static Win32Window? Find(IntPtr hwnd) => s_windows.GetValueOrDefault(hwnd);
+
+    /// <summary>Paints the window into a buffer of its size (for pictures of the whole screen in tests).</summary>
+    public void PaintTo(LayeredSurface target)
+    {
+        using var canvas = Canvas.Direct(target.Hdc, target.Width, target.Height);
+        OnPaint(canvas);
+    }
 
     protected virtual void OnDestroyed() { }
 

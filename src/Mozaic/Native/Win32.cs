@@ -327,7 +327,7 @@ internal static class C
     // DrawText
     public const uint DT_LEFT = 0, DT_CENTER = 1, DT_RIGHT = 2, DT_VCENTER = 4, DT_SINGLELINE = 0x20,
         DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000, DT_CALCRECT = 0x400, DT_NOCLIP = 0x100,
-        DT_WORDBREAK = 0x10;
+        DT_WORDBREAK = 0x10, DT_EDITCONTROL = 0x2000;
 
     // GDI
     public const int TRANSPARENT = 1, OPAQUE = 2;
@@ -409,6 +409,16 @@ internal static unsafe partial class User32
     [LibraryImport(Dll, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+
+    [LibraryImport(Dll)]
+    public static partial IntPtr BeginDeferWindowPos(int count);
+
+    [LibraryImport(Dll)]
+    public static partial IntPtr DeferWindowPos(IntPtr batch, IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
+
+    [LibraryImport(Dll)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool EndDeferWindowPos(IntPtr batch);
 
     [LibraryImport(Dll)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -778,6 +788,11 @@ internal static unsafe partial class Gdi32
 {
     private const string Dll = "gdi32.dll";
 
+    /// <summary>Finishes what GDI has queued, before the pixels are read or written directly.</summary>
+    [LibraryImport(Dll)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GdiFlush();
+
     [LibraryImport(Dll, StringMarshalling = StringMarshalling.Utf16)]
     public static partial IntPtr CreateFontW(int height, int width, int escapement, int orientation, int weight,
         uint italic, uint underline, uint strikeOut, uint charSet, uint outPrecision, uint clipPrecision,
@@ -847,6 +862,9 @@ internal static unsafe partial class Shell32
     [LibraryImport("shell32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool Shell_NotifyIconW(uint message, NOTIFYICONDATAW* data);
+
+    [LibraryImport("shell32.dll")]
+    public static partial int SHQueryUserNotificationState(out int state);
 }
 
 internal static partial class WtsApi32

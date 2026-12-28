@@ -25,7 +25,7 @@
             <ItemsControl ItemsSource="{Binding Execs}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Style="{StaticResource Card}">
+                        <l:SoftBorder Style="{StaticResource Card}">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Click="Delete_Click" Tag="{Binding}" Padding="8,4" Margin="12,0,0,0" ToolTip="{l:T Delete}">
                                     <TextBlock Text="&#xE74D;" Style="{StaticResource Icon}" FontSize="13" />
@@ -33,7 +33,7 @@
                                 <CheckBox DockPanel.Dock="Right" Content="{l:T Also on reload}" IsChecked="{Binding Always}" Margin="16,0,0,0" VerticalAlignment="Center" />
                                 <TextBox Text="{Binding Command, UpdateSourceTrigger=LostFocus}" FontFamily="{StaticResource MonoFont}" />
                             </DockPanel>
-                        </Border>
+                        </l:SoftBorder>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

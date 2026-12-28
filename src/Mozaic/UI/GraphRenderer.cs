@@ -11,6 +11,11 @@ internal sealed unsafe class GraphRenderer
 {
     private readonly float[] _main = new float[1024], _second = new float[1024];
 
+    /// <summary>The graph is drawn on something bright: its lines stand out by being darker, not lighter.</summary>
+    public bool OnLight { get; set; }
+
+    private uint Contrast => OnLight ? 0x0B1220u : 0xFFFFFFu;
+
     /// <param name="px">First pixel of the graph.</param>
     /// <param name="stride">Pixels from one row to the next.</param>
     /// <param name="colorOf">Color of a series ("cpu", "down", "up", …).</param>
@@ -60,7 +65,7 @@ internal sealed unsafe class GraphRenderer
         double Y(double v) => bottom - Math.Clamp((v - min) / (max - min), 0, 1) * (bottom - top);
         double Index(double x, int count) => count - 1 - (w - 1 - x) / step;
         double halfLine = Math.Max(0.7, 0.8 * s);
-        uint lineColor = Mix(color, 0xFFFFFF, 0.25);
+        uint lineColor = Mix(color, Contrast, OnLight ? 0.12 : 0.25);
         double oldest = w - 1 - (n - 1) * step, fadeW = Math.Max(8, w * 0.18);
         for (int x = 0; x < w; x++)
         {
@@ -133,7 +138,7 @@ internal sealed unsafe class GraphRenderer
                 if (cover <= 0) continue;
                 double t = Math.Clamp(d / half, 0, 1);
                 double edge = Math.Clamp(1 - Math.Abs(env - d), 0, 1);
-                uint c = Mix(color, 0xFFFFFF, 0.2 * (1 - t) + 0.45 * edge);
+                uint c = Mix(color, Contrast, (0.2 * (1 - t) + 0.45 * edge) * (OnLight ? 0.5 : 1));
                 uint* p = px + y * stride + x;
                 *p = Mix(*p, c, cover * (0.5 + 0.45 * edge - 0.2 * t) * fade);
             }

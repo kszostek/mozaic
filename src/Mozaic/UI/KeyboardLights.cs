@@ -58,7 +58,7 @@ internal sealed class KeyboardLights
         if (_keyboard == null) return;
         var cfg = _wm.Config;
         (MozaicConfig?, string?, Modifiers) show = default;
-        if (!_wm.Paused)
+        if (!_wm.Paused && !_wm.PausedForGame("lights"))
         {
             if (cfg.LightsOnCheatsheet && _sheet.Shown is { } s) show = (cfg, s.Mode, s.Layer);
             else if (cfg.LightsOnMod && _modHeld) show = (cfg, _wm.Mode, _mods);

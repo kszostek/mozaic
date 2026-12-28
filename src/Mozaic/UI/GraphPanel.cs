@@ -1,5 +1,6 @@
 using Mozaic.Core;
 using Mozaic.Core.Config;
+using Mozaic.Core.Neumorphism;
 using Mozaic.Native;
 using Mozaic.Platform;
 using Mozaic.Status;
@@ -66,7 +67,8 @@ internal sealed unsafe class GraphPanel : Win32Window
     protected override void OnPaint(Canvas c)
     {
         var colors = Colors;
-        uint bg = colors.GraphBackground;
+        var skin = _wm.Skin;
+        uint bg = skin?.Palette.Floor ?? colors.GraphBackground;
         int w = c.Width, h = c.Height;
         var full = new Rect(0, 0, w, h);
         var data = _wm.Perf.Get(Kind);
@@ -76,17 +78,29 @@ internal sealed unsafe class GraphPanel : Win32Window
         // Drawn into a small buffer, then copied.
         _pixels.Resize(w, h);
         new Span<uint>(_pixels.Bits, w * h).Fill(bg);
+        _renderer.OnLight = skin is { Palette.IsDark: false };
         if (data != null) _renderer.Render(data, _pixels.Bits, w, w, h, ColorOf, s);
+        if (skin != null)
+        {
+            foreach (ref uint px in new Span<uint>(_pixels.Bits, w * h)) px |= 0xFF000000;
+            Neu.Sink(_pixels, full, 7 * s, Math.Min(skin.Depth, 5) * 0.6 * s, skin);
+        }
         Gdi32.BitBlt(c.Hdc, 0, 0, w, h, _pixels.Hdc, 0, 0, C.SRCCOPY);
         if (data == null) return;
 
         // Label and value in the top-left corner, with a shadow so they stay readable over the graph.
         var font = _wm.Config.Bar?.Font ?? _wm.Config.Font;
         c.SetFont(Fonts.Get(font.Family, Math.Max(7, font.Size - 1), _output.Dpi, C.FW_SEMIBOLD));
-        int pad = Math.Max(2, (int)Math.Round(4 * s));
+        int pad = Math.Max(2, (int)Math.Round((skin != null ? 8 : 4) * s));
         int lineH = Fonts.LineHeight(Math.Max(7, font.Size - 1), _output.Dpi);
         var textRect = new Rect(pad, 0, w - pad, Math.Min(h, lineH + pad / 2));
         int labelW = c.MeasureWidth(data.Label);
+        if (skin != null)
+        {
+            c.Text(data.Label, textRect, NeuPalette.Readable(main, bg, 3.5), C.DT_LEFT);
+            c.Text(data.Value, new Rect(textRect.Left + labelW + pad, textRect.Top, textRect.Right, textRect.Bottom), skin.Palette.Text, C.DT_LEFT);
+            return;
+        }
         void Shadowed(string text, Rect r, uint color)
         {
             if (text.Length == 0) return;

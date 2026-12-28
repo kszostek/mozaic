@@ -19,7 +19,7 @@
                     <TextBlock Text="{l:T Tiling window manager}" Style="{StaticResource Secondary}" />
                 </StackPanel>
             </StackPanel>
-            <Border DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="4,8,4,0" Padding="12,10">
+            <l:SoftBorder DockPanel.Dock="Bottom" Style="{StaticResource Card}" Margin="4,8,4,0" Padding="12,10">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="Gray" VerticalAlignment="Center" />
@@ -29,7 +29,7 @@
                     <Button x:Name="StartButton" Content="{l:T Start Mozaic}" Margin="0,8,0,0" HorizontalAlignment="Stretch"
                             Click="StartMozaic_Click" Visibility="Collapsed" />
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
             <ListBox x:Name="Nav" BorderThickness="0" Background="Transparent" SelectionChanged="Nav_SelectionChanged"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
         </DockPanel>

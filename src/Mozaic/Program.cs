@@ -43,6 +43,7 @@ internal static unsafe class Program
 
         if (opts.DryRun) return DryRun.Run(opts);
         if (opts.RenderDockPath != null) return DockPicture.Run(opts);
+        if (opts.RenderSidebarPath != null) return SidePicture.Run(opts);
 
         string mutexName = @"Local\Mozaic" + (opts.Instance.Length > 0 ? "-" + opts.Instance : "");
         using var mutex = new Mutex(false, mutexName);

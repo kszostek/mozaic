@@ -114,14 +114,36 @@ internal sealed class TrayPanel : DockPanel
         double width = RestWidth;
         bool icons = items.Count > 0, clock = ShowClock;
         int statusLeft = StatusLeft, clockLeft = ClockLeft, room = V.ShadowRoom;
+        var skin = V.Data.Skin;
         DrawGlass(width, (icons, clock, statusLeft, clockLeft), () =>
         {
             double t = V.PanelTop - OriginY + 12 * V.Scale, b = V.PanelBottom - OriginY - 12 * V.Scale;
+            if (skin != null)
+            {
+                // The icons of the programs lie in a recess.
+                double edge = 6 * V.Scale;
+                if (icons)
+                    Neu.Shape(Surface, room + edge, t - 6 * V.Scale, room + statusLeft - SectionGap + 4 * V.Scale, b + 6 * V.Scale,
+                        Math.Max(4 * V.Scale, V.SoftRadius - edge), -1, V.SoftDepth * 0.6, skin);
+                if (clock) Neu.Groove(Surface, room + clockLeft - SectionGap / 2.0 - V.Scale, t, b, skin, V.Scale);
+                return;
+            }
             if (icons) Glass.Groove(Surface, room + statusLeft - SectionGap / 2.0 - V.Scale, t, b, V.Scale);
             if (clock) Glass.Groove(Surface, room + clockLeft - SectionGap / 2.0 - V.Scale, t, b, V.Scale);
         });
         double top = V.PanelTop - OriginY, bottom = V.PanelBottom - OriginY, middle = (top + bottom) / 2;
-        uint text = V.Data.Dock.Colors.Text;
+        uint text = skin?.Palette.Text ?? V.Data.Dock.Colors.Text;
+        // What is under the mouse lights up on the glass, and rises in the neumorphic skin.
+        void Highlight(double l, double t, double r, double b, double radius, double opacity, double amount)
+        {
+            if (skin != null) Neu.Shape(Surface, l, t, r, b, radius, amount, 3 * V.Scale, skin);
+            else Glass.Pill(Surface, l, t, r, b, radius, 0xFFFFFF, opacity * amount);
+        }
+        void Write(TextMask mask, double x, double y, uint color)
+        {
+            if (skin != null) mask.Draw(Surface, x, y, color);
+            else mask.DrawShadowed(Surface, x, y, color, V.Scale);
+        }
 
         for (int i = 0; i < items.Count; i++)
         {
@@ -136,7 +158,7 @@ internal sealed class TrayPanel : DockPanel
                 moving = true;
             }
             var (cx, cy) = IconCenter(i, items.Count);
-            if (pop > 0) Glass.Pill(Surface, cx - Cell / 2.0, cy - Cell / 2.0, cx + Cell / 2.0, cy + Cell / 2.0, 7 * V.Scale, 0xFFFFFF, 0.16 * pop);
+            if (pop > 0) Highlight(cx - Cell / 2.0, cy - Cell / 2.0, cx + Cell / 2.0, cy + Cell / 2.0, 7 * V.Scale, 0.16, pop);
             double size = IconPx * (1 + 0.32 * pop * (2 - pop));
             item.Icon!.Draw(Surface, cx - size / 2, cy - size / 2, size);
             V.Data.TrayIconPlaced?.Invoke(item, Rect.FromSize(OriginX + (int)(cx - Cell / 2.0), OriginY + (int)(cy - Cell / 2.0), Cell, Cell));
@@ -146,11 +168,11 @@ internal sealed class TrayPanel : DockPanel
         // Network, volume, battery.
         var glyphs = Glyphs();
         if (_hover.Zone == Zone.Status)
-            Glass.Pill(Surface, room + statusLeft, middle - 17 * V.Scale, room + statusLeft + glyphs.Count * GlyphStep, middle + 17 * V.Scale, 9 * V.Scale, 0xFFFFFF, 0.14);
+            Highlight(room + statusLeft, middle - 17 * V.Scale, room + statusLeft + glyphs.Count * GlyphStep, middle + 17 * V.Scale, 9 * V.Scale, 0.14, 1);
         for (int i = 0; i < glyphs.Count; i++)
         {
             var mask = TextMask.Get(glyphs[i], Fonts.Get(GlyphFont, 12, V.Dpi, C.FW_NORMAL));
-            mask.DrawShadowed(Surface, room + statusLeft + (i + 0.5) * GlyphStep - mask.Width / 2.0, middle - mask.Height / 2.0, text, V.Scale);
+            Write(mask, room + statusLeft + (i + 0.5) * GlyphStep - mask.Width / 2.0, middle - mask.Height / 2.0, text);
         }
 
         if (clock)
@@ -161,9 +183,9 @@ internal sealed class TrayPanel : DockPanel
             int w = ClockWidth;
             double cx = room + clockLeft + w / 2.0, y = middle - (t.Height + d.Height) / 2.0;
             if (_hover.Zone == Zone.Clock)
-                Glass.Pill(Surface, room + clockLeft - V.S(5), y - V.S(2), room + clockLeft + w + V.S(5), y + t.Height + d.Height + V.S(2), 9 * V.Scale, 0xFFFFFF, 0.14);
-            t.DrawShadowed(Surface, cx - t.Width / 2.0, y, text, V.Scale);
-            d.DrawShadowed(Surface, cx - d.Width / 2.0, y + t.Height, text, V.Scale);
+                Highlight(room + clockLeft - V.S(5), y - V.S(2), room + clockLeft + w + V.S(5), y + t.Height + d.Height + V.S(2), 9 * V.Scale, 0.14, 1);
+            Write(t, cx - t.Width / 2.0, y, text);
+            Write(d, cx - d.Width / 2.0, y + t.Height, skin?.Palette.Dim ?? text);
         }
         UpdateTip(items);
         _last = moving ? now : 0;

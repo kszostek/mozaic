@@ -51,9 +51,9 @@
             </StackPanel>
         </StackPanel>
 
-        <Border Style="{StaticResource Card}" Margin="0,18,0,0" Padding="12,8">
+        <l:SoftBorder Style="{StaticResource Card}" Margin="0,18,0,0" Padding="12,8">
             <TextBlock x:Name="Preview" FontFamily="{StaticResource MonoFont}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-        </Border>
+        </l:SoftBorder>
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">

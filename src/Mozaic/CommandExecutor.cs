@@ -34,6 +34,8 @@ internal sealed class CommandExecutor(WindowManager wm)
             return new CommandOutcome(errors, 0);
         }
 
+        // What the user changes can be taken back; rules for new windows are part of opening them.
+        var before = context == null && cmds.Any(c => s_changesLayout.Contains(c.Verb)) ? new TreeSnapshot(T) : null;
         var focusBefore = T.Focused;
         var windowBefore = T.FocusedWindow;
         var outputBefore = T.FocusedOutput;
@@ -56,11 +58,17 @@ internal sealed class CommandExecutor(WindowManager wm)
                 Log.Error("command '" + cmd.Raw + "'", e);
             }
         }
+        if (before != null) wm.RecordLayout(before, cmds.All(c => c.Verb == "resize") ? "resize" : cmds[0].Verb);
         if (forceFocus || T.Focused != focusBefore || T.FocusedWindow != windowBefore || T.FocusedOutput != outputBefore)
             wm.RequestFocusSync(fromUser);
         wm.RequestApply();
         return new CommandOutcome(errors, count);
     }
+
+    private static readonly HashSet<string> s_changesLayout = new()
+    {
+        "move", "split", "layout", "floating", "resize", "swap", "balance", "scratchpad",
+    };
 
     private IEnumerable<Node> Targets(List<Node>? targets)
     {
@@ -208,7 +216,14 @@ internal sealed class CommandExecutor(WindowManager wm)
                 return null;
             // ---- Mozaic extensions
             case "balance":
-                if (T.FocusedWorkspace is { } bws) Tree.Balance(bws);
+                if (T.FocusedWorkspace is not { } bws) return null;
+                if (bws.MainLayout) T.ResetMainLayout(bws);
+                else Tree.Balance(bws);
+                return null;
+            case "undo":
+            case "redo":
+                wm.StepLayout(cmd.Verb == "undo");
+                forceFocus = true;
                 return null;
             case "launcher":
                 wm.ShowLauncher(Arg(1) switch
@@ -223,11 +238,17 @@ internal sealed class CommandExecutor(WindowManager wm)
                 return null;
             case "cheatsheet":
                 return wm.Cheatsheet(Arg(1));
+            case "skin":
+                return wm.SkinCommand(Arg(1));
+            case "game_mode":
+                return wm.GameModeCommand(Arg(1));
             case "test_key" when wm.Options.TestKeys:
                 InputHooks.SimulateKey(Convert.ToInt32(Arg(1), 16), Arg(2) == "down");
                 return null;
             case "dock":
                 return wm.Dock.Command(Arg(1));
+            case "sidebar":
+                return wm.Side.Command(string.Join(' ', Arg(1), Arg(2), Arg(3)).Trim());
             case "taskbar":
                 return wm.Dock.TaskbarCommand(Arg(1));
             case "hotkeys":
@@ -447,6 +468,13 @@ internal sealed class CommandExecutor(WindowManager wm)
         if (t.Count < 2) return "usage: layout default|stacking|tabbed|splith|splitv|toggle ...";
         string a = t[1].ToLowerInvariant();
         if (a == "default") { T.SetLayoutDefault(); return null; }
+        if (a == "main")
+        {
+            if (T.FocusedWorkspace is not { } ws) return null;
+            bool on = t.Count < 3 || Toggle(t[2].ToLowerInvariant(), ws.MainLayout);
+            if (on != ws.MainLayout) T.SetMainLayout(ws, on);
+            return null;
+        }
         if (a == "toggle") { T.ToggleLayout(t.Skip(2).Select(x => x.ToLowerInvariant()).ToList()); return null; }
         if (!Tree.TryParseLayout(a, out var layout)) return $"unknown layout '{t[1]}'";
         T.SetLayout(layout);
@@ -678,7 +706,8 @@ internal sealed class CommandExecutor(WindowManager wm)
 
     private string? Swap(List<string> t, List<Node>? targets)
     {
-        // swap container with id|con_id|mark <arg>
+        // swap main, or swap container with id|con_id|mark <arg>
+        if (t.Count == 2 && t[1].Equals("main", StringComparison.OrdinalIgnoreCase)) return SwapMain(targets);
         int with = t.FindIndex(x => x.Equals("with", StringComparison.OrdinalIgnoreCase));
         if (with < 0 || with + 2 >= t.Count) return "usage: swap container with id|con_id|mark <arg>";
         string kind = t[with + 1].ToLowerInvariant(), arg = t[with + 2];
@@ -695,6 +724,16 @@ internal sealed class CommandExecutor(WindowManager wm)
         foreach (var w in Tree.WindowsIn(me).Concat(Tree.WindowsIn(other)))
             if (w.Tag is ManagedWindow mw) mw.LastTarget = null;
         return T.Swap(me, other) ? null : "cannot swap these containers";
+    }
+
+    /// <summary>The window becomes the main one of the main layout (which is switched on if necessary).</summary>
+    private string? SwapMain(List<Node>? targets)
+    {
+        FocusFirstTarget(targets);
+        if (T.FocusedWorkspace is not { } ws || T.FocusedWindow is not { InFloating: false } win) return null;
+        if (!ws.MainLayout) T.SetMainLayout(ws, true);
+        else T.SwapWithMain(win);
+        return null;
     }
 
     private string? Gaps(List<string> t)

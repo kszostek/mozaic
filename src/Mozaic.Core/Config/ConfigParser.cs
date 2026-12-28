@@ -1,5 +1,6 @@
 using System.Globalization;
 using Mozaic.Core.Commands;
+using Mozaic.Core.Neumorphism;
 
 namespace Mozaic.Core.Config;
 
@@ -9,7 +10,7 @@ namespace Mozaic.Core.Config;
 /// </summary>
 public static class ConfigParser
 {
-    private enum Block { Top, Mode, Bar, BarColors, Dock, DockColors, Skip }
+    private enum Block { Top, Mode, Bar, BarColors, Dock, DockColors, Neumorphism, Sidebar, GameMode, Skip }
 
     private static readonly HashSet<string> IgnoredDirectives = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -163,6 +164,9 @@ public static class ConfigParser
         if (block == Block.BarColors) { ParseBarColor(cfg.Bar!.Colors, directive, rest); return; }
         if (block == Block.Dock) { ParseDockLine(st, directive, rest, line); return; }
         if (block == Block.DockColors) { ParseDockColor(cfg.Dock.Colors, directive, rest); return; }
+        if (block == Block.Neumorphism) { ParseNeumorphismLine(st, cfg.Neumorphism, directive, rest, line); return; }
+        if (block == Block.Sidebar) { ParseSidebarLine(st, cfg.Sidebar, directive, rest, line); return; }
+        if (block == Block.GameMode) { ParseGameModeLine(st, cfg.GameMode, directive, rest, line); return; }
 
         switch (directive)
         {
@@ -191,6 +195,25 @@ public static class ConfigParser
             case "dock":
                 if (rest == "{") st.Stack.Push((Block.Dock, ""));
                 else cfg.Dock.Enabled = ParseBool(rest);
+                break;
+
+            case "sidebar":
+                if (rest == "{") st.Stack.Push((Block.Sidebar, ""));
+                else cfg.Sidebar.Enabled = ParseBool(rest);
+                break;
+
+            case "game_mode":
+                if (rest == "{") st.Stack.Push((Block.GameMode, ""));
+                else cfg.GameMode.Auto = rest.Trim().ToLowerInvariant() == "auto" || ParseBool(rest);
+                break;
+
+            case "skin":
+                cfg.Skin = SkinName(rest) ?? throw new FormatException($"skin must be {string.Join(" or ", MozaicConfig.AllSkins)}");
+                break;
+
+            case "neumorphism":
+                if (rest != "{") throw new FormatException("expected: neumorphism {");
+                st.Stack.Push((Block.Neumorphism, ""));
                 break;
 
             case "font":
@@ -246,7 +269,27 @@ public static class ConfigParser
                     "default" => null,
                     "stacking" or "stacked" => LayoutKind.Stacked,
                     "tabbed" => LayoutKind.Tabbed,
-                    _ => throw new FormatException("workspace_layout must be default, stacking or tabbed"),
+                    "main" => null,
+                    _ => throw new FormatException("workspace_layout must be default, stacking, tabbed or main"),
+                };
+                cfg.MainByDefault = rest.Trim().Equals("main", StringComparison.OrdinalIgnoreCase);
+                break;
+
+            case "main_layout":
+            {
+                var words = rest.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length is < 1 or > 2 || words[0] is not ("center" or "centre" or "left" or "right"))
+                    throw new FormatException("expected: main_layout center|left|right [<percent of the width>]");
+                cfg.MainPosition = words[0] == "centre" ? "center" : words[0];
+                if (words.Length == 2) cfg.MainWidth = Math.Clamp(ParsePx(words[1].TrimEnd('%')), 20, 85);
+                break;
+            }
+            case "main_new_windows":
+                cfg.MainTakesNew = rest.Trim().ToLowerInvariant() switch
+                {
+                    "column" => false,
+                    "main" => true,
+                    _ => throw new FormatException("main_new_windows must be column or main"),
                 };
                 break;
 
@@ -378,6 +421,51 @@ public static class ConfigParser
         }
     }
 
+    /// <summary>The name of a skin as the config uses it, or null when there is no such skin.</summary>
+    public static string? SkinName(string s) => s.Trim().ToLowerInvariant() switch
+    {
+        "classic" or "default" or "glass" => "classic",
+        "neumorphism" or "neumorphic" or "neu" => "neumorphism",
+        _ => null,
+    };
+
+    private static void ParseNeumorphismLine(State st, NeumorphismConfig n, string directive, string rest, string line)
+    {
+        static uint? Color(string s) => s.Trim().ToLowerInvariant() is "auto" or "default" ? null : ParseColor(s);
+        switch (directive)
+        {
+            case "theme":
+                n.Theme = rest.Trim().ToLowerInvariant() switch
+                {
+                    "auto" => "auto",
+                    "light" => "light",
+                    "dark" => "dark",
+                    _ => throw new FormatException("theme must be auto, light or dark"),
+                };
+                break;
+            case "background": n.Background = Color(rest); break;
+            case "accent": n.Accent = Color(rest); break;
+            case "depth": n.Depth = Math.Clamp(ParsePx(rest), 1, 16); break;
+            case "intensity": n.Intensity = Math.Clamp(ParsePx(rest.Trim().TrimEnd('%')), 10, 100); break;
+            case "radius": n.Radius = Math.Clamp(ParsePx(rest), 0, 60); break;
+            case "bezel": n.Bezel = Math.Clamp(ParsePx(rest), 0, 40); break;
+            case "inactive":
+                n.Inactive = rest.Trim().ToLowerInvariant() switch
+                {
+                    "recessed" => "recessed",
+                    "flat" => "flat",
+                    _ => throw new FormatException("inactive must be recessed or flat"),
+                };
+                break;
+            case "accent_line": n.AccentLine = ParseBool(rest); break;
+            case "desk": n.Desk = ParseBool(rest); break;
+            case "animation": n.Animation = ParseBool(rest); break;
+            default:
+                if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
+                throw new FormatException($"unknown neumorphism directive '{directive}'");
+        }
+    }
+
     /// <summary>titlebar_buttons "split layout floating fullscreen close" | none</summary>
     private static List<string> ParseTitleBarButtons(string rest)
     {
@@ -424,7 +512,8 @@ public static class ConfigParser
 
     /// <summary>
     /// Shortcuts added after configs were written get bound for older configs too, unless the config binds those
-    /// keys or already uses the command: the cheat sheet on $mod+` and $mod+Shift+`, exiting Mozaic on $mod+Shift+x.
+    /// keys or already uses the command: the cheat sheet on $mod+` and $mod+Shift+`, exiting Mozaic on $mod+Shift+x,
+    /// taking changes of the layout back, the main layout, the game mode and the side column.
     /// </summary>
     private static void AddImplicitBindings(State st)
     {
@@ -437,7 +526,16 @@ public static class ConfigParser
         }
         if (!cfg.Bindings.Any(b => b.Command.Trim().Equals("exit", StringComparison.OrdinalIgnoreCase)))
             AddImplicit(st, mod + "+Shift+x", "exit");
+        foreach (var (keys, command) in s_newBindings)
+            if (!cfg.Bindings.Any(b => b.Command.Trim().StartsWith(command, StringComparison.OrdinalIgnoreCase)))
+                AddImplicit(st, mod + keys, command);
     }
+
+    private static readonly (string Keys, string Command)[] s_newBindings =
+    {
+        ("+u", "undo"), ("+Shift+u", "redo"), ("+m", "layout main toggle"), ("+Shift+m", "swap main"),
+        ("+g", "game_mode toggle"), ("+c", "sidebar toggle"),
+    };
 
     private static void AddImplicit(State st, string keys, string command)
     {
@@ -763,6 +861,60 @@ public static class ConfigParser
             default:
                 if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
                 throw new FormatException($"unknown dock directive '{directive}'");
+        }
+    }
+
+    private static void ParseSidebarLine(State st, SidebarConfig bar, string directive, string rest, string line)
+    {
+        switch (directive)
+        {
+            case "enabled": bar.Enabled = ParseBool(rest); break;
+            case "position":
+                bar.Position = rest.Trim().ToLowerInvariant() switch
+                {
+                    "left" => "left",
+                    "right" => "right",
+                    _ => throw new FormatException("position must be left or right"),
+                };
+                break;
+            case "width": bar.Width = Math.Clamp(ParsePx(rest), 200, 800); break;
+            case "show": bar.Show = ParseNames(rest, SidebarConfig.AllParts, "part of the side column"); break;
+            case "graphs": bar.Graphs = ParseNames(rest, BarConfig.AllGraphs, "graph"); break;
+            case "graph_height": bar.GraphHeight = Math.Clamp(ParsePx(rest), 24, 200); break;
+            case "week_start":
+                bar.WeekStart = rest.Trim().ToLowerInvariant() switch
+                {
+                    "auto" or "default" => null,
+                    var d when Enum.TryParse<DayOfWeek>(d, true, out var day) && !char.IsDigit(d[0]) => day,
+                    _ => throw new FormatException("week_start must be auto or a day (monday, sunday)"),
+                };
+                break;
+            case "week_numbers": bar.WeekNumbers = ParseBool(rest); break;
+            case "refresh": bar.Refresh = Math.Clamp(ParsePx(rest), 5, 1440); break;
+            case "output": bar.Outputs.Add(rest.Trim()); break;
+            default:
+                if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
+                throw new FormatException($"unknown sidebar directive '{directive}'");
+        }
+    }
+
+    private static void ParseGameModeLine(State st, GameModeConfig mode, string directive, string rest, string line)
+    {
+        static IEnumerable<string> Programs(string s)
+        {
+            var names = CommandParser.Tokenize(s).Where(t => t.Length > 0).ToList();
+            if (names.Count == 0) throw new FormatException("expected the file name of a program");
+            return names;
+        }
+        switch (directive)
+        {
+            case "auto": mode.Auto = ParseBool(rest); break;
+            case "pause": mode.Pause = ParseNames(rest, GameModeConfig.AllPauses, "thing to pause"); break;
+            case "game": mode.Games.AddRange(Programs(rest)); break;
+            case "not_game": mode.NotGames.AddRange(Programs(rest)); break;
+            default:
+                if (line.EndsWith('{')) st.Stack.Push((Block.Skip, ""));
+                throw new FormatException($"unknown game_mode directive '{directive}'");
         }
     }
 

@@ -18,6 +18,18 @@ public sealed class TreeOptions
     /// <summary>New windows split the focused window along its longer side (dwindle/spiral, like i3's autotiling script).</summary>
     public bool Autotiling { get; set; }
 
+    /// <summary>New workspaces start in the main layout (one big window, the others in columns next to it).</summary>
+    public bool MainByDefault { get; set; }
+
+    /// <summary>Where the main window is: "center", "left" or "right".</summary>
+    public string MainPosition { get; set; } = "center";
+
+    /// <summary>Share of the width that the main window gets (0..1).</summary>
+    public double MainWidth { get; set; } = 0.5;
+
+    /// <summary>A new window becomes the main one instead of going to a column.</summary>
+    public bool MainTakesNew { get; set; }
+
     /// <summary>Picks the output a new workspace should be created on (config "workspace X output Y").</summary>
     public Func<string, Node?>? WorkspaceOutputResolver { get; set; }
 }
@@ -26,7 +38,7 @@ public sealed class TreeOptions
 /// The i3 container tree plus all operations on it. Pure logic: no OS calls, fully unit-testable.
 /// The window manager mutates the tree and then renders it (layout + sync to real windows).
 /// </summary>
-public sealed class Tree
+public sealed partial class Tree
 {
     private const double MinPercent = 0.03;
 
@@ -285,7 +297,7 @@ public sealed class Tree
     public Node CreateWorkspace(string name, Node output)
     {
         var layout = DefaultLayoutFor(output);
-        var ws = new Node(NodeKind.Workspace) { Name = name, Layout = layout, LastSplitLayout = layout, Parent = output };
+        var ws = new Node(NodeKind.Workspace) { Name = name, Layout = layout, LastSplitLayout = layout, Parent = output, MainLayout = Options.MainByDefault };
         InsertWorkspaceSorted(output, ws);
         output.FocusStack.Add(ws);
         output.CurrentWorkspace ??= ws;
@@ -884,6 +896,11 @@ public sealed class Tree
         if (con == null || con.Kind == NodeKind.Workspace || con.InFloating || con.Parent == null) return false;
         con.Fullscreen = false;
         var ws = WorkspaceOf(con)!;
+        if (ws.MainLayout && con.Parent != ws || ws.MainLayout && ws.Children.Count > 1)
+        {
+            if (MoveInMainLayout(con, ws, dir) is bool done) return done;
+            return MoveToOutputDirected(con, dir);
+        }
         var o = dir.ToOrientation();
 
         if (con.Parent.Kind == NodeKind.Workspace && con.Parent.Children.Count == 1)
@@ -1115,6 +1132,7 @@ public sealed class Tree
         if (a == b || a.Parent == null || b.Parent == null || a.InFloating || b.InFloating) return false;
         if (IsAncestor(a, b) || IsAncestor(b, a)) return false;
         var focusedWsBefore = FocusedWorkspace;
+        SwapMainRoles(a, b);
         var pa = a.Parent;
         var pb = b.Parent;
         int ia = pa.Children.IndexOf(a), ib = pb.Children.IndexOf(b);
@@ -1153,6 +1171,7 @@ public sealed class Tree
     {
         con ??= Focused;
         if (con == null || con.InFloating || con.Kind is NodeKind.Root or NodeKind.Output) return;
+        if (WorkspaceOf(con) is { MainLayout: true }) return; // the layout decides where the next window goes
         var layout = orientation.ToSplit();
         if (con.Kind == NodeKind.Workspace)
         {
@@ -1189,6 +1208,8 @@ public sealed class Tree
         if (con == null || con.InFloating) return;
         var target = LayoutTarget(con);
         if (target == null) return;
+        // A column of the main layout can have any layout of its own; for the whole workspace it ends the main layout.
+        if (target is { Kind: NodeKind.Workspace, MainLayout: true }) SetMainLayout(target, false);
         if (target.IsSplit) target.LastSplitLayout = target.Layout;
 
         if (target.Kind == NodeKind.Workspace)
@@ -1515,6 +1536,44 @@ public sealed class Tree
         child.InFloating = floating;
         if (floating) parent.Floating.Add(child); else parent.Children.Add(child);
         parent.FocusStack.Add(child);
+    }
+
+    /// <summary>
+    /// Takes the windows of a snapshot out of the tree, lets <paramref name="build"/> put them back in their old
+    /// arrangement and adds the windows that are not part of it.
+    /// </summary>
+    internal void Rearrange(HashSet<Node> windows, Node? focus, Action build)
+    {
+        var before = FocusedWorkspace;
+        var others = new List<(Node Window, Node Workspace, bool Floating)>();
+        foreach (var ws in Workspaces.ToList())
+        {
+            foreach (var w in TilingWindows(ws))
+                if (!windows.Contains(w)) others.Add((w, ws, false));
+            foreach (var w in ws.Floating)
+                if (!windows.Contains(w)) others.Add((w, ws, true));
+            ws.Children.Clear();
+            ws.Floating.Clear();
+            ws.FocusStack.Clear();
+        }
+        foreach (var w in windows)
+        {
+            if (Scratchpad.Remove(w)) w.IsScratchpad = false;
+            w.Parent = null;
+        }
+        Focused = null;
+        build();
+        foreach (var (w, ws, floating) in others)
+        {
+            w.Parent = null;
+            if (floating) AttachFloating(w, ws, front: false);
+            else InsertTiling(w, ws);
+        }
+        ArrangeMainLayouts();
+        if (focus != null && IsAttached(focus)) Focus(focus);
+        else if (before != null && IsAttached(before)) Focus(DescendFocused(before));
+        else if (Outputs.Count > 0) Focus(DescendFocused(EnsureWorkspace(Outputs[0])));
+        PruneEmptyWorkspaces();
     }
 
     /// <summary>Makes a workspace the visible one of its output without changing focus.</summary>

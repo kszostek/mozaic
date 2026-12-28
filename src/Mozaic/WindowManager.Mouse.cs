@@ -23,6 +23,7 @@ internal sealed partial class WindowManager
     private readonly record struct DropPlan(Node? Target, Direction? Side, Node? Workspace, Rect Preview);
 
     private DragState? _drag;
+    private TreeSnapshot? _beforeDrag;
     private nuint _ffmTimer;
     private POINT _ffmLast;
 
@@ -43,6 +44,7 @@ internal sealed partial class WindowManager
                               pt.Y >= frame.Bottom - band || pt.Y <= frame.Top + Scale(output, 4);
         Log.Debug($"move/size start {mw} ({(mw.MoveSizeIsResize ? "resize" : "move")}) cursor {pt.X},{pt.Y} frame {frame}");
         _frame.Hide();
+        QueueRestack();
     }
 
     private void OnMoveSizeEnd(ManagedWindow mw)
@@ -50,6 +52,13 @@ internal sealed partial class WindowManager
         if (!mw.InMoveSize) return;
         mw.InMoveSize = false;
         _preview.Hide();
+        var before = new TreeSnapshot(Tree);
+        TakeOverMoveSize(mw);
+        RecordLayout(before, "drag");
+    }
+
+    private void TakeOverMoveSize(ManagedWindow mw)
+    {
         var n = mw.Node;
         if (n.Parent == null) return;
         var frame = WindowQuery.FrameRect(mw.Hwnd);
@@ -104,7 +113,7 @@ internal sealed partial class WindowManager
     private void ShowDropPreview(DropPlan plan)
     {
         if (plan.Preview.IsEmpty) _preview.Hide();
-        else _preview.Show(plan.Preview, Config.Focused.Indicator);
+        else _preview.Show(plan.Preview, Skin?.Palette.Accent ?? Config.Focused.Indicator);
     }
 
     private DropPlan ComputeDrop(Node moving, int x, int y)
@@ -181,6 +190,7 @@ internal sealed partial class WindowManager
         }
         var n = mw.Node;
         var frame = WindowQuery.FrameRect(hwnd);
+        _beforeDrag = new TreeSnapshot(Tree);
         _drag = new DragState(mw, button, x, y, frame, n.InFloating && !n.Fullscreen)
         {
             ResizeLeft = x < frame.CenterX,
@@ -254,6 +264,8 @@ internal sealed partial class WindowManager
         if (d.Floating) MoveFloatingToOutputUnderIt(n);
         else if (d.Button == DragButton.Left && !cancelled) DropTiled(n, x, y);
         d.Window.LastTarget = d.Floating ? n.FloatRect : null;
+        if (_beforeDrag != null) RecordLayout(_beforeDrag, "drag");
+        _beforeDrag = null;
         RequestApply();
     }
 
@@ -276,7 +288,7 @@ internal sealed partial class WindowManager
 
     private void FocusFollowsMouseTick()
     {
-        if (Paused || _drag != null || _stopping) return;
+        if (Paused || _drag != null || _stopping || GameMode) return;
         if (!User32.GetCursorPos(out var pt)) return;
         if (pt.X == _ffmLast.X && pt.Y == _ffmLast.Y) return;
         _ffmLast = pt;

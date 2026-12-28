@@ -5,7 +5,8 @@ using Mozaic.Platform;
 namespace Mozaic.UI;
 
 /// <summary>Colors and size of the glass.</summary>
-internal readonly record struct GlassStyle(uint Tint, double TintOpacity, double Radius, double Scale);
+/// <param name="Sheen">For tall panels: how far down the reflection may reach (0 = to the middle), which is weaker then.</param>
+internal readonly record struct GlassStyle(uint Tint, double TintOpacity, double Radius, double Scale, double Sheen = 0);
 
 /// <summary>Draws the glossy panels, lights and soft-edged text of the dock into a <see cref="LayeredSurface"/>.</summary>
 internal static unsafe class Glass
@@ -42,10 +43,11 @@ internal static unsafe class Glass
         var back = new uint[n];
         // Per column: where the reflection ends (a shallow arc).
         var arc = new float[n];
+        double sheen = style.Sheen > 0 ? Math.Min(h, 2 * style.Sheen) : h, strength = style.Sheen > 0 ? 0.55 : 1;
         for (int i = 0; i < n; i++)
         {
             double u = Math.Clamp((x0 + i + 0.5 - arcCenter) / arcHalf, -1, 1);
-            arc[i] = (float)(top + h * (0.44 + 0.07 * (1 - u * u)));
+            arc[i] = (float)(top + sheen * (0.44 + 0.07 * (1 - u * u)));
         }
         double rim = 1.1 * k;
         for (int y = y0; y < y1; y++)
@@ -80,9 +82,9 @@ internal static unsafe class Glass
                     }
                     // Reflection above the arc, collected light below it.
                     double above = Math.Clamp(arc[i] - py + 0.5, 0, 1);
-                    double upper = 0.42 - 0.28 * Math.Clamp((py - top) / (arc[i] - top), 0, 1);
+                    double upper = (0.42 - 0.28 * Math.Clamp((py - top) / (arc[i] - top), 0, 1)) * strength;
                     double z = Math.Clamp((py - arc[i]) / (bottom - arc[i]), 0, 1);
-                    double lower = 0.01 + 0.15 * z * z * z;
+                    double lower = 0.01 + 0.15 * z * z * z * strength;
                     double white = upper * above + lower * (1 - above);
                     // The rim: bright at the top, fading towards the bottom.
                     double edge = Math.Clamp(dist + rim + 0.5, 0, 1);
@@ -214,8 +216,8 @@ internal static unsafe class Glass
         }
     }
 
-    /// <summary>The Windows logo: four glossy panes.</summary>
-    public static PixelImage StartLogo()
+    /// <summary>The Windows logo: four glossy panes, or plain ones in shades of <paramref name="plain"/>.</summary>
+    public static PixelImage StartLogo(uint? plain = null)
     {
         const int size = 256;
         var px = new uint[size * size];
@@ -238,6 +240,13 @@ internal static unsafe class Glass
                 double r = 120 - 112 * k, g = 214 - 92 * k, b = 255 - 24 * k;
                 double yy = y / (double)size, arc = 0.46 + 0.05 * (1 - Math.Pow(2.0 * x / size - 1, 2));
                 double white = yy < arc ? 0.34 - 0.22 * yy / arc : 0;
+                if (plain is uint c)
+                {
+                    // Lighter at the top left, darker at the bottom right.
+                    double shade = 1.0 - 0.22 * k;
+                    (r, g, b) = (((c >> 16) & 0xFF) * shade, ((c >> 8) & 0xFF) * shade, (c & 0xFF) * shade);
+                    white = 0.16 * (1 - k);
+                }
                 px[y * size + x] = Premultiplied(r + (255 - r) * white, g + (255 - g) * white, b + (255 - b) * white, best);
             }
         }
@@ -248,7 +257,7 @@ internal static unsafe class Glass
 /// <summary>Text as a coverage mask, so it can be put on a translucent surface (GDI text has no transparency).</summary>
 internal sealed unsafe class TextMask
 {
-    private static readonly Dictionary<(string, IntPtr, int), TextMask> s_cache = new();
+    private static readonly Dictionary<(string, IntPtr, int, int), TextMask> s_cache = new();
     private readonly byte[] _cover;
 
     public int Width { get; }
@@ -257,27 +266,34 @@ internal sealed unsafe class TextMask
     private TextMask(int w, int h, byte[] cover) => (Width, Height, _cover) = (w, h, cover);
 
     /// <param name="maxWidth">Longer text ends in an ellipsis (0 = no limit). Line breaks are kept.</param>
-    public static TextMask Get(string text, IntPtr font, int maxWidth = 0)
+    /// <param name="maxLines">More than one: text is wrapped to that many lines.</param>
+    public static TextMask Get(string text, IntPtr font, int maxWidth = 0, int maxLines = 1)
     {
-        var key = (text, font, maxWidth);
+        var key = (text, font, maxWidth, maxLines);
         if (s_cache.TryGetValue(key, out var m)) return m;
-        if (s_cache.Count > 200) s_cache.Clear();
-        return s_cache[key] = Render(text, font, maxWidth);
+        if (s_cache.Count > 400) s_cache.Clear();
+        return s_cache[key] = Render(text, font, maxWidth, maxLines);
     }
 
-    private static TextMask Render(string text, IntPtr font, int maxWidth)
+    private static TextMask Render(string text, IntPtr font, int maxWidth, int maxLines)
     {
         if (text.Length == 0) return new TextMask(0, 0, Array.Empty<byte>());
         using var surface = new LayeredSurface();
         surface.Resize(1, 1);
         var calc = new RECT(0, 0, maxWidth > 0 ? maxWidth : 4000, 0);
-        uint format = C.DT_NOPREFIX | C.DT_LEFT;
+        uint format = C.DT_NOPREFIX | C.DT_LEFT | (maxLines > 1 ? C.DT_WORDBREAK | C.DT_EDITCONTROL : 0);
         fixed (char* p = text)
         {
             var old = Gdi32.SelectObject(surface.Hdc, font);
             User32.DrawTextW(surface.Hdc, p, text.Length, &calc, format | C.DT_CALCRECT);
-            Gdi32.SelectObject(surface.Hdc, old);
             int w = calc.Right - calc.Left + 2, h = calc.Bottom - calc.Top;
+            if (maxLines > 1)
+            {
+                RECT line = default;
+                User32.DrawTextW(surface.Hdc, p, 1, &line, C.DT_NOPREFIX | C.DT_CALCRECT);
+                h = Math.Min(h, maxLines * (line.Bottom - line.Top));
+            }
+            Gdi32.SelectObject(surface.Hdc, old);
             if (maxWidth > 0) w = Math.Min(w, maxWidth);
             surface.Resize(w, h);
             surface.Clear();
@@ -297,11 +313,13 @@ internal sealed unsafe class TextMask
         }
     }
 
-    public void Draw(LayeredSurface s, double left, double top, uint rgb, double opacity = 1)
+    /// <param name="clipTop">Only the rows from here ...</param>
+    /// <param name="clipBottom">... to here are drawn (lists that scroll).</param>
+    public void Draw(LayeredSurface s, double left, double top, uint rgb, double opacity = 1, int clipTop = 0, int clipBottom = int.MaxValue)
     {
         int x0 = (int)Math.Round(left), y0 = (int)Math.Round(top);
         uint solid = 0xFF000000 | rgb;
-        for (int y = Math.Max(0, -y0); y < Height && y0 + y < s.Height; y++)
+        for (int y = Math.Max(0, clipTop - y0); y < Height && y0 + y < Math.Min(s.Height, clipBottom); y++)
         {
             uint* row = s.Bits + (y0 + y) * s.Width;
             for (int x = Math.Max(0, -x0); x < Width && x0 + x < s.Width; x++)

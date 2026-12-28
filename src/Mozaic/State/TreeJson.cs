@@ -49,6 +49,20 @@ internal static class TreeJson
             w.WriteNumber("num", n.Number);
             w.WriteBoolean("visible", n.Parent?.CurrentWorkspace == n);
             if (n.WorkspaceLayout is LayoutKind wl) w.WriteString("workspace_layout", Tree.LayoutName(wl));
+            w.WriteBoolean("main_layout", n.MainLayout);
+            if (n is { MainLayout: true, MainWindow: { } main })
+            {
+                w.WriteNumber("main_window", main.Id);
+                w.WriteNumber("main_percent", n.MainPercent ?? 0);
+                w.WriteStartArray("main_left");
+                foreach (var (side, left) in n.MainSides)
+                    if (left) w.WriteNumberValue(side.Id);
+                w.WriteEndArray();
+                w.WriteStartArray("main_right");
+                foreach (var (side, left) in n.MainSides)
+                    if (!left) w.WriteNumberValue(side.Id);
+                w.WriteEndArray();
+            }
         }
         if (n.Kind == NodeKind.Output)
         {

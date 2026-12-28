@@ -17,7 +17,7 @@
                 </StackPanel>
             </Grid>
 
-            <Border x:Name="NotRunning" Style="{StaticResource Card}" Margin="0,4,0,4" Visibility="Collapsed"
+            <l:SoftBorder x:Name="NotRunning" Style="{StaticResource Card}" Margin="0,4,0,4" Visibility="Collapsed"
                     BorderBrush="{DynamicResource SystemFillColorCautionBrush}">
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="{l:T Start Mozaic}" Click="Start_Click" Style="{DynamicResource AccentButtonStyle}" Padding="16,6" />
@@ -25,7 +25,7 @@
                     <TextBlock Text="{l:T 'Mozaic is not running. The shortcuts below work while it runs.'}" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" TextWrapping="Wrap" />
                 </DockPanel>
-            </Border>
+            </l:SoftBorder>
 
             <DockPanel Margin="0,18,0,6">
                 <ListBox x:Name="Layers" DockPanel.Dock="Right" ItemContainerStyle="{StaticResource PillItem}" BorderThickness="0"
@@ -39,15 +39,15 @@
                 <TextBlock Text="{l:T Keyboard shortcuts}" Style="{StaticResource SectionTitle}" Margin="2,0,0,0" VerticalAlignment="Center" FontSize="18" />
             </DockPanel>
             <TextBlock x:Name="LayerHint" Style="{StaticResource Secondary}" FontSize="13" Margin="2,0,0,10" />
-            <Border Style="{StaticResource Card}" Padding="14">
+            <l:SoftBorder Style="{StaticResource Card}" Padding="14">
                 <l:KeyboardView x:Name="Keyboard" />
-            </Border>
+            </l:SoftBorder>
             <WrapPanel x:Name="Legend" Margin="4,10,0,0" />
 
             <TextBlock Text="{l:T The basics}" Style="{StaticResource SectionTitle}" FontSize="18" Margin="2,26,0,10" />
             <UniformGrid x:Name="Basics" Columns="2" />
 
-            <Border Style="{StaticResource Card}" Margin="0,18,0,0">
+            <l:SoftBorder Style="{StaticResource Card}" Margin="0,18,0,0">
                 <DockPanel>
                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding Welcome}" VerticalAlignment="Center" />
                     <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="20" Margin="2,0,18,0" />
@@ -56,7 +56,7 @@
                         <TextBlock Text="{l:T 'Takes effect after saving. You can always open it from the tray icon.'}" Style="{StaticResource Secondary}" />
                     </StackPanel>
                 </DockPanel>
-            </Border>
+            </l:SoftBorder>
             <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                 <Button Click="Shortcuts_Click" Padding="14,6" Margin="0,0,8,0">
                     <StackPanel Orientation="Horizontal">

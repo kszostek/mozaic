@@ -1,6 +1,6 @@
-using Microsoft.Win32;
 using Mozaic.Core;
 using Mozaic.Core.Config;
+using Mozaic.Core.Neumorphism;
 using Mozaic.Native;
 using Mozaic.Platform;
 
@@ -106,7 +106,7 @@ internal sealed class Cheatsheet : Win32Window
     {
         _layer = layer;
         _mode = mode;
-        _dark = SystemUsesDarkTheme();
+        _dark = SystemTheme.IsDark();
         User32.GetCursorPos(out var pt);
         var output = _wm.OutputAt(pt.X, pt.Y) ?? _wm.Tree.FocusedOutput;
         if (output == null) return;
@@ -124,19 +124,6 @@ internal sealed class Cheatsheet : Win32Window
         _visible = true;
         Invalidate();
         Changed?.Invoke();
-    }
-
-    private static bool SystemUsesDarkTheme()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
-            return key?.GetValue("AppsUseLightTheme") is not int light || light == 0;
-        }
-        catch (Exception)
-        {
-            return true;
-        }
     }
 
     private static uint Blend(uint fg, uint bg, double a)
@@ -176,17 +163,26 @@ internal sealed class Cheatsheet : Win32Window
 
     protected override void OnPaint(Canvas c)
     {
+        if (_unit <= 0) return;
+        if (_wm.Skin is { } skin) Neu.Paint(c, skin, (canvas, surface) => Draw(canvas, skin, surface));
+        else Draw(c, null, null);
+    }
+
+    /// <summary>With the neumorphic <paramref name="skin"/> the keys are raised, and the held modifiers pressed in.</summary>
+    private void Draw(Canvas c, NeuSkin? skin, LayeredSurface? surface)
+    {
         var cfg = _wm.Config;
         double u = _unit, s = _dpi / 96.0;
-        if (u <= 0) return;
-        uint bg = _dark ? 0x202020u : 0xF3F3F3u;
-        uint keyFill = _dark ? 0x2D2D2Du : 0xFFFFFFu;
-        uint keyBorder = _dark ? 0x454545u : 0xD1D5DBu;
-        uint dim = _dark ? 0x9CA3AFu : 0x6B7280u;
-        uint text = _dark ? 0xFFFFFFu : 0x111827u;
+        bool dark = skin?.Palette.IsDark ?? _dark;
+        uint bg = dark ? 0x202020u : 0xF3F3F3u;
+        uint keyFill = skin?.Palette.Base ?? (dark ? 0x2D2D2Du : 0xFFFFFFu);
+        uint keyBorder = dark ? 0x454545u : 0xD1D5DBu;
+        uint dim = skin?.Palette.Dim ?? (dark ? 0x9CA3AFu : 0x6B7280u);
+        uint text = skin?.Palette.Text ?? (dark ? 0xFFFFFFu : 0x111827u);
+        double depth = Math.Min(skin?.Depth ?? 0, 5) * 0.5 * s;
 
         var full = new Rect(0, 0, c.Width, c.Height);
-        c.Fill(full, bg);
+        if (skin == null) c.Fill(full, bg);
 
         // Title and hint
         var titleRect = new Rect(_pad, 0, c.Width - _pad, _titleH);
@@ -214,8 +210,15 @@ internal sealed class Cheatsheet : Win32Window
                 var (label, cat) = KeyboardLabels.Describe(b.Command);
                 cats.Add(cat);
                 uint col = KeyboardLabels.Rgb(cat);
-                c.RoundRect(r, radius, Blend(col, keyFill, _dark ? 0.33 : 0.2), col, borderW);
-                c.RoundRect(new Rect(r.Left, r.Top, r.Right, r.Top + Math.Max(3, (int)Math.Round(u * 0.07))), Math.Max(2, radius / 2), col);
+                if (skin != null)
+                {
+                    Neu.Shape(surface!, r, radius * 1.4, 1, depth, skin, Blend(col, keyFill, dark ? 0.33 : 0.26));
+                }
+                else
+                {
+                    c.RoundRect(r, radius, Blend(col, keyFill, dark ? 0.33 : 0.2), col, borderW);
+                    c.RoundRect(new Rect(r.Left, r.Top, r.Right, r.Top + Math.Max(3, (int)Math.Round(u * 0.07))), Math.Max(2, radius / 2), col);
+                }
                 c.SetFont(Font(u * 0.17, C.FW_NORMAL));
                 c.Text(cap.Label, nameRect, dim);
                 var labelRect = new Rect(r.Left + (int)(u * 0.05), r.Top + (int)(u * 0.3), r.Right - (int)(u * 0.05), r.Bottom - (int)(u * 0.04));
@@ -224,13 +227,15 @@ internal sealed class Cheatsheet : Win32Window
             }
             else if (KeyboardLayout.IsLayerModifier(cap.Vk, _layer))
             {
-                c.RoundRect(r, radius, LayerAccent);
+                if (skin != null) Neu.Shape(surface!, r, radius * 1.4, -1, depth * 1.4, skin);
+                else c.RoundRect(r, radius, LayerAccent);
                 c.SetFont(Font(u * 0.22, C.FW_SEMIBOLD));
-                c.Text(cap.Label, r, 0xFFFFFF, C.DT_CENTER);
+                c.Text(cap.Label, r, skin?.Palette.AccentText ?? 0xFFFFFF, C.DT_CENTER);
             }
             else
             {
-                c.RoundRect(r, radius, keyFill, keyBorder, 1);
+                if (skin != null) Neu.Shape(surface!, r, radius * 1.4, 0.6, depth, skin);
+                else c.RoundRect(r, radius, keyFill, keyBorder, 1);
                 c.SetFont(Font(u * 0.17, C.FW_NORMAL));
                 c.Text(cap.Label, nameRect, dim);
             }

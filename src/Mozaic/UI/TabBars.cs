@@ -38,6 +38,9 @@ internal sealed class TabBarPool(WindowManager wm)
         foreach (var tb in _active.Values) tb.Redraw();
     }
 
+    /// <summary>The bars that can be shown (they lie on the plates of the neumorphic skin).</summary>
+    public IEnumerable<IStacked> Stacked() => _active.Values.Where(t => t.HasContent);
+
     public void HideAll() => Update(new List<TabBarInfo>());
 
     public void DestroyAll()
@@ -53,7 +56,7 @@ internal sealed class TabBarPool(WindowManager wm)
 /// application's icon (titlebar_icons) and buttons that act on the tile (titlebar_buttons). A layered window with
 /// per-pixel alpha, so the rounded corners are smooth and the space around them is click-through.
 /// </summary>
-internal sealed class TabBarWindow : Win32Window
+internal sealed class TabBarWindow : Win32Window, IStacked
 {
     private readonly record struct Hit(Rect Rect, Node Target, string? Button);
 
@@ -61,7 +64,7 @@ internal sealed class TabBarWindow : Win32Window
     private readonly LayeredSurface _surface = new();
     private readonly List<Hit> _hits = new();
     private TabBarInfo _info;
-    private bool _visible, _wanted, _queued, _tracking;
+    private bool _visible, _wanted, _queued, _tracking, _rendered;
     private (Node? Target, string? Button) _hover, _pressed;
 
     public TabBarWindow(WindowManager wm)
@@ -69,6 +72,16 @@ internal sealed class TabBarWindow : Win32Window
         _wm = wm;
         Create(C.WS_EX_TOOLWINDOW | C.WS_EX_NOACTIVATE | C.WS_EX_LAYERED, C.WS_POPUP, "Mozaic tabs", new Rect(0, 0, 1, 1));
     }
+
+    public bool HasContent => _rendered;
+
+    public bool NeedsShow
+    {
+        get => _rendered && !_visible;
+        set => _visible = !value;
+    }
+
+    public override (LayeredSurface Pixels, int X, int Y)? Picture => _rendered ? (_surface, _info.Rect.Left, _info.Rect.Top) : null;
 
     public void Set(TabBarInfo info)
     {
@@ -79,7 +92,7 @@ internal sealed class TabBarWindow : Win32Window
 
     public void HideBar()
     {
-        _wanted = false;
+        _wanted = _rendered = false;
         _hover = _pressed = default;
         if (!_visible) return;
         _visible = false;
@@ -132,6 +145,15 @@ internal sealed class TabBarWindow : Win32Window
         if (output == null || r.Width <= 0 || r.Height <= 0) return;
         var tabs = _info.IsWindowTitle ? new List<Node> { con } : con.Children.ToList();
         if (tabs.Count == 0) return;
+
+        if (_wm.Skin is { } skin)
+        {
+            RenderSoft(skin, tabs, output);
+            _surface.Present(Handle, r.Left, r.Top);
+            _rendered = true;
+            if (!_visible) _wm.QueueRestack(); // shown at its place above the plates
+            return;
+        }
 
         var cfg = _wm.Config;
         double s = output.Dpi / 96.0;
@@ -208,10 +230,138 @@ internal sealed class TabBarWindow : Win32Window
         double borderWidth = Math.Max(1, s);
         foreach (var (rect, border) in shapes) _surface.ApplyRoundRect(rect, radius, border, borderWidth);
         _surface.Present(Handle, r.Left, r.Top);
+        _rendered = true;
         if (!_visible)
         {
             User32.SetWindowPos(Handle, C.HWND_TOP, 0, 0, 0, 0, C.SWP_NOMOVE | C.SWP_NOSIZE | C.SWP_NOACTIVATE | C.SWP_SHOWWINDOW);
             _visible = true;
+        }
+    }
+
+    /// <summary>
+    /// The neumorphic look: a window's title is written straight on its plate; tabs lie in a recess, out of which
+    /// the active one rises. The buttons of the active window are raised and give way when they are pressed.
+    /// </summary>
+    private unsafe void RenderSoft(NeuSkin skin, List<Node> tabs, Node output)
+    {
+        var r = _info.Rect;
+        var con = _info.Container;
+        var cfg = _wm.Config;
+        var p = skin.Palette;
+        double s = output.Dpi / 96.0;
+        int S(double v) => (int)Math.Round(v * s);
+        bool single = _info.IsWindowTitle;
+        int inset = single ? 0 : S(3);
+        double radius = cfg.TitleBarRadius * s, depth = Math.Min(skin.Depth, 5) * 0.6 * s;
+        var focused = _wm.Tree.Focused;
+        var active = single ? con : con.FocusStack.FirstOrDefault(n => !n.InFloating);
+
+        _surface.Resize(r.Width, r.Height);
+        // The plate shows through; the faintest possible color keeps the clicks here.
+        new Span<uint>(_surface.Bits, r.Width * r.Height).Fill(0x01000000);
+        _hits.Clear();
+        if (!single) Neu.Shape(_surface, new Rect(0, 0, r.Width, r.Height), radius + inset, -1, depth, skin);
+        for (int i = 0; i < tabs.Count; i++)
+        {
+            var child = tabs[i];
+            Rect tr = _info.Stacked
+                ? new Rect(0, i * _info.RowHeight, r.Width, Math.Min(r.Height, (i + 1) * _info.RowHeight))
+                : new Rect(r.Width * i / tabs.Count, 0, r.Width * (i + 1) / tabs.Count, r.Height);
+            if (tr.Width <= 2 * inset || tr.Height <= 2 * inset) continue;
+            bool isFocused = focused != null &&
+                             (focused == child || Tree.IsAncestor(child, focused) ||
+                              (focused.Kind != NodeKind.Window && Tree.IsAncestor(focused, child)));
+            bool urgent = Tree.WindowsIn(child).Any(w => w.Urgent), on = child == active;
+            if (!single && on) Neu.Shape(_surface, tr.Inset(inset), radius, isFocused ? 1 : 0.6, depth, skin);
+            uint color = urgent ? p.Urgent : isFocused ? single ? p.Text : p.AccentText : on && !single ? p.Text : p.Dim;
+            int x = tr.Left + (single ? S(4) : inset + S(8));
+
+            var window = child.Kind == NodeKind.Window ? child : Tree.DescendFocused(child);
+            if (cfg.TitleBarIcons && window.Tag is ManagedWindow mw && tr.Width > S(60))
+            {
+                int iconSize = Math.Min(S(18), tr.Height - 2 * inset - S(6));
+                if (iconSize >= 8 && IconCache.Image(mw) is { } icon)
+                {
+                    icon.Draw(_surface, x, tr.Top + (tr.Height - iconSize) / 2.0, iconSize, isFocused || on ? 1 : 0.7);
+                    x += iconSize + S(8);
+                }
+            }
+
+            int right = tr.Right - (single ? S(2) : inset + S(6));
+            if (on && window.Kind == NodeKind.Window && cfg.TitleBarButtons.Count > 0)
+            {
+                int size = Math.Min(tr.Height - 2 * inset - S(single ? 10 : 7), S(24)), gap = S(7);
+                if (size >= 8 && tr.Width - (x - tr.Left) > cfg.TitleBarButtons.Count * (size + gap) + S(60))
+                {
+                    int top = tr.Top + (tr.Height - size) / 2;
+                    for (int b = cfg.TitleBarButtons.Count - 1; b >= 0; b--)
+                    {
+                        string name = cfg.TitleBarButtons[b];
+                        var br = new Rect(right - size, top, right, top + size);
+                        bool hover = _hover.Target == window && _hover.Button == name, pressed = hover && _pressed.Target == window && _pressed.Button == name;
+                        double height = pressed ? -1 : hover ? 1 : isFocused ? 0.8 : 0;
+                        if (height != 0) Neu.Shape(_surface, br, Math.Min(radius, size * 0.4), height, depth, skin, curve: 0.5);
+                        uint ink = hover ? name == "close" ? p.Urgent : p.AccentText : isFocused ? p.Text : p.Dim;
+                        DrawSoftIcon(name, br, window, ink, s);
+                        _hits.Add(new Hit(new Rect(br.Left - gap / 2, tr.Top, br.Right + gap - gap / 2, tr.Bottom), window, name));
+                        right = br.Left - gap;
+                    }
+                }
+            }
+            var font = Fonts.Get(cfg.Font.Family, cfg.Font.Size, output.Dpi, isFocused ? C.FW_SEMIBOLD : C.FW_NORMAL);
+            int room = right - S(4) - x;
+            if (room > S(8))
+            {
+                var text = TextMask.Get(Label(child).ReplaceLineEndings(" "), font, room);
+                text.Draw(_surface, x, tr.Top + (tr.Height - text.Height) / 2.0, color);
+            }
+            _hits.Add(new Hit(tr, child, null));
+        }
+    }
+
+    /// <summary>The same icons as <see cref="DrawButton"/>, with smooth lines.</summary>
+    private void DrawSoftIcon(string name, Rect r, Node window, uint color, double s)
+    {
+        double g = Math.Max(6, Math.Min(10 * s, r.Width * 0.5)), w = 1.35 * s;
+        double x0 = r.Left + (r.Width - g) / 2, y0 = r.Top + (r.Height - g) / 2, x1 = x0 + g, y1 = y0 + g;
+        double mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+        void Line(double ax, double ay, double bx, double by) => Neu.Line(_surface, ax, ay, bx, by, w, color);
+        void Box(double l, double t, double rr, double b)
+        {
+            Line(l, t, rr, t);
+            Line(rr, t, rr, b);
+            Line(rr, b, l, b);
+            Line(l, b, l, t);
+        }
+        switch (name)
+        {
+            case "split":
+                Box(x0, y0, x1, y1);
+                if (window.Parent?.Orientation == Orientation.Vertical) Line(x0, my, x1, my);
+                else Line(mx, y0, mx, y1);
+                break;
+            case "layout":
+                Box(x0, y0, x1, y1);
+                Line(x0, y0 + g * 0.36, x1, y0 + g * 0.36);
+                Line(mx, y0, mx, y0 + g * 0.36);
+                break;
+            case "floating":
+                double o = g / 3;
+                Box(x0 + o, y0, x1, y1 - o);
+                Line(x0, y0 + o, x0, y1);
+                Line(x0, y1, x1 - o, y1);
+                break;
+            case "fullscreen":
+                double k = g / 3;
+                Line(x0, y0, x0 + k, y0); Line(x0, y0, x0, y0 + k);
+                Line(x1, y0, x1 - k, y0); Line(x1, y0, x1, y0 + k);
+                Line(x0, y1, x0 + k, y1); Line(x0, y1, x0, y1 - k);
+                Line(x1, y1, x1 - k, y1); Line(x1, y1, x1, y1 - k);
+                break;
+            case "close":
+                Line(x0, y0, x1, y1);
+                Line(x1, y0, x0, y1);
+                break;
         }
     }
 
@@ -328,6 +478,7 @@ internal sealed class TabBarWindow : Win32Window
                 if (hit.Button != null)
                 {
                     _pressed = (hit.Target, hit.Button);
+                    Redraw();
                 }
                 else if (hit.Target.Parent != null)
                 {
@@ -340,6 +491,7 @@ internal sealed class TabBarWindow : Win32Window
             {
                 var pressed = _pressed;
                 _pressed = default;
+                if (pressed != default((Node?, string?))) Redraw();
                 if (HitAt(x, y) is { Button: not null } hit && hit.Target == pressed.Target && hit.Button == pressed.Button)
                     _wm.RunTileCommand(hit.Target, CommandFor(hit.Button));
                 return true;

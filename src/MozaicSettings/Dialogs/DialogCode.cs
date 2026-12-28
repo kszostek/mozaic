@@ -17,13 +17,14 @@ public partial class BindingDialog : Window
         "exec $term", "kill", "focus left", "focus right", "focus up", "focus down", "focus parent", "focus child",
         "focus mode_toggle", "focus last", "move left", "move right", "move up", "move down", "split h", "split v",
         "split toggle", "layout tabbed", "layout stacking", "layout toggle split", "layout toggle all", "fullscreen toggle",
+        "layout main toggle", "swap main", "undo", "redo",
         "floating toggle", "sticky toggle", "workspace number 1", "workspace next_on_output", "workspace prev_on_output",
         "workspace back_and_forth", "move container to workspace number 1", "move workspace to output right",
         "move workspace to output left", "scratchpad show", "move scratchpad", "resize grow width 10 px or 5 ppt",
         "resize shrink width 10 px or 5 ppt", "resize grow height 10 px or 5 ppt", "resize shrink height 10 px or 5 ppt",
         "mode \"resize\"", "mode \"default\"", "launcher", "launcher windows", "launcher commands", "balance", "settings",
-        "gaps inner current plus 2", "gaps inner current minus 2", "bar mode toggle", "pause", "reload", "restart", "exit",
-        "exec explorer.exe", "exec notepad.exe",
+        "gaps inner current plus 2", "gaps inner current minus 2", "bar mode toggle", "skin toggle", "pause", "reload", "restart", "exit",
+        "sidebar toggle", "sidebar day next", "sidebar day previous", "sidebar day today", "game_mode toggle", "exec explorer.exe", "exec notepad.exe",
     };
 
     private readonly SettingsModel _model;
@@ -32,6 +33,7 @@ public partial class BindingDialog : Window
     public BindingDialog(SettingsModel model, BindingItem? item)
     {
         InitializeComponent();
+        Soft.Dress(this);
         _model = model;
         _item = item;
         var mod = model.Doc.Resolve(model.Doc.GetVariable("$mod") ?? "Mod1");
@@ -101,6 +103,7 @@ public partial class RuleDialog : Window
     public RuleDialog(RuleItem? rule, CandidateItem? window)
     {
         InitializeComponent();
+        Soft.Dress(this);
         _loading = true;
         if (rule != null) LoadRule(rule);
         else if (window != null) Fill(window);

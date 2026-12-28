@@ -78,6 +78,31 @@ internal sealed unsafe class PerfMonitor : IDisposable
 
     public IReadOnlyCollection<string> Kinds => _graphs.Keys;
 
+    private readonly ManualResetEventSlim _running = new(true);
+
+    public bool Paused => !_running.IsSet;
+
+    /// <summary>No samples while a game is played; the graphs go on afterwards where they stopped.</summary>
+    public void SetPaused(bool paused)
+    {
+        if (paused == Paused) return;
+        if (paused) _running.Reset();
+        else _running.Set();
+        if (paused)
+        {
+            _audio?.Dispose();
+            _audio = null;
+        }
+        else StartAudio();
+    }
+
+    private void StartAudio()
+    {
+        if (_audio != null || Paused || !_graphs.TryGetValue("audio", out var audio)) return;
+        _audio = new AudioMeter(audio, PostAudio);
+        _audio.Start();
+    }
+
     /// <summary>(Re)starts sampling for the given graphs; <paramref name="capacity"/> samples of history each.</summary>
     public void Configure(IReadOnlyList<string> kinds, int intervalMs, int capacity)
     {
@@ -106,18 +131,17 @@ internal sealed unsafe class PerfMonitor : IDisposable
             _thread = new Thread(Run) { IsBackground = true, Name = "perf graphs", Priority = ThreadPriority.BelowNormal };
             _thread.Start();
         }
-        if (_graphs.TryGetValue("audio", out var audio))
-        {
-            _audio = new AudioMeter(audio, PostAudio);
-            _audio.Start();
-        }
+        StartAudio();
     }
 
     private void Stop()
     {
         _stop = true;
         _wake.Set();
+        bool paused = Paused;
+        _running.Set();
         _thread?.Join(1000);
+        if (paused) _running.Reset();
         _thread = null;
         _audio?.Dispose();
         _audio = null;
@@ -166,6 +190,12 @@ internal sealed unsafe class PerfMonitor : IDisposable
             bool first = true;
             while (!_stop)
             {
+                if (!_running.IsSet)
+                {
+                    _running.Wait();
+                    if (_stop) break;
+                    first = true; // rates over the whole pause would say nothing
+                }
                 if (_query != 0) Pdh.PdhCollectQueryData(_query);
                 // Rates (CPU, network) need two samples before they have a value.
                 if (!first) Sample();

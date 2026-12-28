@@ -7,7 +7,7 @@
             <TextBlock Text="{l:T Workspaces}" Style="{StaticResource PageTitle}" />
             <TextBlock Style="{StaticResource PageSubtitle}"
                        Text="{l:T 'Give workspaces names (for example 2:web; the number keeps the shortcut working) and pin them to a monitor.'}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <StackPanel>
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
@@ -42,7 +42,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
             <TextBlock Style="{StaticResource Secondary}" Margin="2,10,0,0"
                        Text="{l:T 'Monitor names (DISPLAY1, DISPLAY2…) come from the running Mozaic. primary is the main monitor.'}" />
         </StackPanel>

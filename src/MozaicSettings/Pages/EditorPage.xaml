@@ -24,7 +24,7 @@
                 <TextBlock x:Name="PathText" Style="{StaticResource Secondary}" VerticalAlignment="Center" FontFamily="{StaticResource MonoFont}" />
             </DockPanel>
         </StackPanel>
-        <Border DockPanel.Dock="Bottom" x:Name="ErrorPanel" Style="{StaticResource Card}" Margin="0,8,0,0" MaxHeight="150"
+        <l:SoftBorder DockPanel.Dock="Bottom" x:Name="ErrorPanel" Style="{StaticResource Card}" Margin="0,8,0,0" MaxHeight="150"
                 BorderBrush="{DynamicResource SystemFillColorCriticalBrush}">
             <ListBox x:Name="ErrorList" ItemsSource="{Binding Errors}" BorderThickness="0" Background="Transparent"
                      MouseDoubleClick="ErrorList_DoubleClick" ToolTip="{l:T Double-click to go to the line}">
@@ -37,11 +37,11 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
-        </Border>
-        <Border Style="{StaticResource Card}" Padding="0" Margin="0">
+        </l:SoftBorder>
+        <l:SoftBorder Style="{StaticResource Card}" Shape="Recessed" Padding="0" Margin="0">
             <ae:TextEditor x:Name="Editor" ShowLineNumbers="True" FontFamily="Cascadia Mono, Consolas" FontSize="13"
                            WordWrap="False" Padding="8,6" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                            Background="Transparent" />
-        </Border>
+        </l:SoftBorder>
     </DockPanel>
 </UserControl>

@@ -8,6 +8,7 @@ namespace Mozaic.UI;
 internal sealed unsafe class TrayIcon : IDisposable
 {
     private const uint Id = 1;
+    private const int CmdGameMode = 20;
     private const int CmdReload = 1, CmdEdit = 2, CmdLog = 3, CmdPause = 4, CmdAutostart = 5, CmdRestart = 6, CmdExit = 7,
         CmdLauncher = 8, CmdSettings = 9, CmdShowDock = 10;
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -57,7 +58,7 @@ internal sealed unsafe class TrayIcon : IDisposable
         Shell32.Shell_NotifyIconW(C.NIM_SETVERSION, &nid);
     }
 
-    private string Tip() => _wm.Paused ? L.T("Mozaic (tiling paused)") : "Mozaic";
+    private string Tip() => _wm.Paused ? L.T("Mozaic (tiling paused)") : _wm.GameMode ? L.T("Mozaic (game mode)") : "Mozaic";
 
     public void UpdateTip()
     {
@@ -126,6 +127,7 @@ internal sealed unsafe class TrayIcon : IDisposable
         User32.SetMenuDefaultItem(menu, CmdSettings, 0);
         User32.AppendMenuW(menu, C.MF_STRING, CmdLauncher, L.T("Launch application…"));
         User32.AppendMenuW(menu, C.MF_STRING | (_wm.Paused ? C.MF_CHECKED : 0), CmdPause, L.T("Pause tiling"));
+        User32.AppendMenuW(menu, C.MF_STRING | (_wm.GameMode ? C.MF_CHECKED : 0), CmdGameMode, L.T("Game mode"));
         if (_wm.Dock.IsHidden) User32.AppendMenuW(menu, C.MF_STRING, CmdShowDock, L.T("Show the dock"));
         User32.AppendMenuW(menu, C.MF_SEPARATOR, 0, null);
         User32.AppendMenuW(menu, C.MF_STRING, CmdReload, L.T("Reload configuration"));
@@ -151,6 +153,7 @@ internal sealed unsafe class TrayIcon : IDisposable
             case CmdEdit: _wm.OpenConfig(); break;
             case CmdLog: _wm.OpenLog(); break;
             case CmdPause: _wm.TogglePause(); break;
+            case CmdGameMode: _wm.GameModeCommand("toggle"); break;
             case CmdAutostart: SetAutostart(!AutostartEnabled()); break;
             case CmdRestart: _wm.Exit(restart: true); break;
             case CmdExit: _wm.Exit(); break;
@@ -158,7 +161,7 @@ internal sealed unsafe class TrayIcon : IDisposable
             case CmdSettings: _wm.OpenSettings(); break;
             case CmdShowDock: _wm.Dock.Command("show"); break;
         }
-        if (cmd is CmdReload or CmdPause or CmdAutostart) _wm.RequestFocusSync(false);
+        if (cmd is CmdReload or CmdPause or CmdGameMode or CmdAutostart) _wm.RequestFocusSync(false);
     }
 
     public void Dispose()

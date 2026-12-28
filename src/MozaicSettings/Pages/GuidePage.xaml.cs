@@ -35,6 +35,10 @@ public partial class GuidePage : UserControl, IPage
             "Hold {cheatsheet} anywhere to see this keyboard on top of your windows; press Shift as well for the $mod + Shift keys. It disappears as soon as you let go."),
         ("Groups and focus", "",
             "Lines in the gaps join the windows of one tile (the part of the screen you split with {split v} or {split h}), and a current runs along them when the focus moves or while $mod is held. Windows you haven't used for a while fade a little, so the active one stands out."),
+        ("Undo and large windows", "\uE7A7",
+            "{undo} takes back the last change of the layout (a move, a split, a new size), {redo} brings it back. {layout main toggle} puts one large window in the middle and the others beside it, {swap main} makes the active window the large one."),
+        ("Side column and games", "\uE787",
+            "{sidebar toggle} shows a column with performance graphs, a calendar and the events of the selected day. While a game runs in fullscreen, Mozaic stays out of its way; {game_mode toggle} switches that by hand."),
     };
 
     private readonly SettingsModel _model;
@@ -110,7 +114,7 @@ public partial class GuidePage : UserControl, IPage
         Keyboard.Config = null;
         Keyboard.Modifiers = layer.Mods;
         Keyboard.Mode = layer.Mode;
-        Keyboard.Dark = Native.SystemUsesDarkTheme();
+        Keyboard.Dark = Soft.IsDark;
         Keyboard.Config = _model.Parsed;
         LayerHint.Text = layer.Hint + "  " + L.T("Hover a key to see the exact command.");
 
@@ -147,7 +151,7 @@ public partial class GuidePage : UserControl, IPage
         string modName = ModsText(ModMask);
         foreach (var (title, glyph, text) in BasicsText)
         {
-            var card = new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(18, 14, 18, 16) };
+            var card = new SoftBorder { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(18, 14, 18, 16) };
             var stack = new StackPanel();
             var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             var icon = new TextBlock { Text = glyph, Style = (Style)FindResource("Icon"), FontSize = 18 };

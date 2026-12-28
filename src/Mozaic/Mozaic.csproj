@@ -32,6 +32,8 @@
     <Compile Include="..\Shared\KeyboardModel.cs" Link="UI\KeyboardModel.cs" />
     <Compile Include="..\Shared\KeyboardLighting.cs" Link="UI\KeyboardLighting.cs" />
     <Compile Include="..\Shared\TaskbarPins.cs" Link="Platform\TaskbarPins.cs" />
+    <Compile Include="..\Shared\CalendarStore.cs" Link="Status\CalendarStore.cs" />
+    <Compile Include="..\Shared\GoogleAccount.cs" Link="Status\GoogleAccount.cs" />
   </ItemGroup>
 
 </Project>

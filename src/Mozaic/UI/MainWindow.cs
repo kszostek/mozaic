@@ -48,6 +48,9 @@ internal sealed class MainWindow : Win32Window
             case C.WM_SETTINGCHANGE when (uint)wParam == C.SPI_SETWORKAREA:
                 _wm.OnDisplayChanged("work area change");
                 return true;
+            case C.WM_SETTINGCHANGE:
+                _wm.OnSystemSettingsChanged();
+                return true;
             case C.WM_POWERBROADCAST when (int)wParam is C.PBT_APMRESUMEAUTOMATIC or C.PBT_APMRESUMESUSPEND:
                 _wm.OnDisplayChanged("resume");
                 result = 1;

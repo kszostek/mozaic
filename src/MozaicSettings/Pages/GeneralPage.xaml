@@ -23,7 +23,7 @@
                 <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.KeyboardLightOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
                           SelectedValue="{Binding KeyboardLights}" MinWidth="330" />
             </l:SettingRow>
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <DockPanel>
                     <StackPanel x:Name="LightsButtons" DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                         <Button Click="LightsDownload_Click" Padding="14,6" Margin="0,0,8,0" Content="{l:T Download page}" />
@@ -32,7 +32,7 @@
                     <Ellipse x:Name="LightsLamp" DockPanel.Dock="Left" Width="10" Height="10" Margin="4,0,14,0" VerticalAlignment="Center" Fill="Gray" />
                     <TextBlock x:Name="LightsStatus" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </DockPanel>
-            </Border>
+            </l:SoftBorder>
 
             <TextBlock Text="{l:T Tiling}" Style="{StaticResource SectionTitle}" />
             <l:SettingRow Icon="&#xE8A9;" Title="{l:T Autotiling}"
@@ -51,6 +51,62 @@
                           Description="{l:T 'Containers left with a single window are removed automatically.'}">
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding FlattenContainers}" />
             </l:SettingRow>
+
+            <TextBlock Text="{l:T Layout with a main window}" Style="{StaticResource SectionTitle}" />
+            <TextBlock Text="{l:T 'One large window, the others in columns beside it. $mod+m switches it on for a workspace, $mod+Shift+m makes the active window the main one.'}" Style="{StaticResource Secondary}" Margin="2,0,0,8" TextWrapping="Wrap" />
+            <l:SettingRow Icon="&#xE8A9;" Title="{l:T Place of the main window}">
+                <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.MainPositionOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          SelectedValue="{Binding MainPosition}" MinWidth="300" />
+            </l:SettingRow>
+            <l:SettingRow Icon="&#xE7C3;" Title="{l:T Width of the main window}">
+                <StackPanel Orientation="Horizontal">
+                    <Slider Minimum="30" Maximum="80" Width="220" Value="{Binding MainWidth}" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding MainWidth, StringFormat={}{0}%}" Width="56" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                </StackPanel>
+            </l:SettingRow>
+            <l:SettingRow Icon="&#xE710;" Title="{l:T New windows}">
+                <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.MainNewWindowOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          SelectedValue="{Binding MainNewWindows}" MinWidth="240" />
+            </l:SettingRow>
+
+            <TextBlock Text="{l:T Game mode}" Style="{StaticResource SectionTitle}" />
+            <l:SettingRow Icon="&#xE7FC;" Title="{l:T Notice games}"
+                          Description="{l:T 'While a game runs in fullscreen, Mozaic stays out of its way. Afterwards everything returns by itself. $mod+g switches it on and off by hand.'}">
+                <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding GameAuto}" />
+            </l:SettingRow>
+            <l:SoftBorder Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="{l:T Switched off while playing}" Style="{StaticResource Secondary}" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <CheckBox Content="{l:T Shortcuts and mouse control}" IsChecked="{Binding GamePauseShortcuts}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T Animations}" IsChecked="{Binding GamePauseAnimations}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T Performance graphs}" IsChecked="{Binding GamePauseGraphs}" Margin="0,0,22,6" />
+                        <CheckBox Content="{l:T Keyboard lights}" IsChecked="{Binding GamePauseLights}" Margin="0,0,22,6" />
+                    </WrapPanel>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Click="AddGame_Click" Padding="12,4" Content="{l:T Add…}" />
+                                <TextBlock Text="{l:T 'Always a game (one program per line)'}" Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <TextBox Text="{Binding GamePrograms, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinLines="3" MaxLines="8" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <DockPanel Margin="0,0,0,6">
+                                <Button DockPanel.Dock="Right" Click="AddNotGame_Click" Padding="12,4" Content="{l:T Add…}" />
+                                <TextBlock Text="{l:T 'Never a game (one program per line)'}" Style="{StaticResource Secondary}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                            </DockPanel>
+                            <TextBox Text="{Binding NotGamePrograms, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MinLines="3" MaxLines="8" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{l:T 'Games from Steam, Epic, GOG and others, and those Windows knows, are recognized without these lists.'}" Style="{StaticResource Secondary}" Margin="0,10,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+            </l:SoftBorder>
 
             <TextBlock Text="{l:T Focus}" Style="{StaticResource SectionTitle}" />
             <l:SettingRow Icon="&#xE962;" Title="{l:T Focus follows mouse}" Description="{l:T 'The window under the mouse pointer gets the focus.'}">

@@ -22,12 +22,18 @@ public partial class MainWindow : Window
         InitializeComponent();
         _model = new SettingsModel(configPath);
         DataContext = _model;
+        // This window shows the skin that is being edited.
+        Soft.Follow(_model.Parsed);
+        Soft.Dress(this);
+        _model.Changed += () => Soft.Follow(_model.Parsed);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         AddNav("guide", "", L.T("Guide"));
         AddNav("general", "", L.T("General"));
         AddNav("appearance", "", L.T("Appearance"));
         AddNav("bar", "", L.T("Bar"));
         AddNav("dock", "\uE90E", L.T("Dock"));
+        AddNav("sidebar", "\uE787", L.T("Side column"));
         AddNav("keys", "", L.T("Keyboard shortcuts"));
         AddNav("rules", "", L.T("Window rules"));
         AddNav("workspaces", "", L.T("Workspaces"));
@@ -50,6 +56,10 @@ public partial class MainWindow : Window
         _statusTimer.Start();
         Loaded += async (_, _) => await RefreshStatusAsync();
     }
+
+    /// <summary>Windows may have switched between light and dark.</summary>
+    private void OnUserPreferenceChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e) =>
+        Dispatcher.BeginInvoke(() => Soft.Follow(_model.Parsed));
 
     public bool MozaicRunning { get; private set; }
     public event Action? StatusChanged;
@@ -80,6 +90,7 @@ public partial class MainWindow : Window
                 "appearance" => new AppearancePage(),
                 "bar" => new BarPage(),
                 "dock" => new DockPage(_model),
+                "sidebar" => new SidebarPage(),
                 "keys" => new KeysPage(_model),
                 "rules" => new RulesPage(_model),
                 "workspaces" => new WorkspacesPage(),
@@ -191,6 +202,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
         MozaicClient.Send("command", "hotkeys on", 300);
     }
 }

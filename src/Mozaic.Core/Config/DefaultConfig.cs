@@ -28,6 +28,13 @@ default_border pixel 0
 # Rounded corners of that frame, in pixels
 border_radius 10
 
+# What everything Mozaic draws looks like:
+# classic      flat bars, colored borders and a glass dock
+# neumorphism  one soft material: the active window is raised, the others are
+#              recessed (options in the "neumorphism" block below)
+# "skin toggle" switches while Mozaic runs, e.g. bindsym $mod+Shift+t skin toggle
+skin classic
+
 # Title bars drawn by Mozaic above every tiled window (Windows apps have their
 # own, so this is off by default; tabbed/stacked containers always have tabs)
 titlebars no
@@ -41,7 +48,13 @@ titlebar_radius 6
 titlebar_buttons split layout floating fullscreen close
 
 default_orientation auto
+# Layout of new workspaces: default (split) | stacking | tabbed | main
 workspace_layout default
+# "layout main" ($mod+m): one big window, the others in columns next to it.
+# Where the big window is (center | left | right) and its share of the width
+main_layout center 50
+# Where new windows go: column | main (the one that was there moves to a column)
+main_new_windows column
 focus_follows_mouse no
 mouse_warping output
 focus_wrapping yes
@@ -177,6 +190,19 @@ bindsym $mod+minus scratchpad show
 # Make all windows on the workspace the same size (Mozaic extension)
 bindsym $mod+Shift+b balance
 
+# Take back the last change of the layout (move, split, resize, ...), and do it again
+bindsym $mod+u undo
+bindsym $mod+Shift+u redo
+
+# One big window with the others in columns next to it, on and off; then make the
+# focused window the big one (pressed in the big one: change places with the last)
+bindsym $mod+m layout main toggle
+bindsym $mod+Shift+m swap main
+
+# Game mode and the side column with graphs, calendar and events, on and off
+bindsym $mod+g game_mode toggle
+bindsym $mod+c sidebar toggle
+
 # Workspaces
 set $ws1 "1"
 set $ws2 "2"
@@ -252,6 +278,44 @@ mode "gaps" {
     bindsym Escape mode "default"
 }
 bindsym $mod+Shift+g mode "gaps"
+
+# --- Game mode --------------------------------------------------------------------
+# While a game is in front in fullscreen, Mozaic gets out of the way.
+game_mode {
+    # Notice games by itself; "no" = only the shortcut $mod+g switches it
+    auto yes
+    # What is switched off: shortcuts (except the ones for the game mode),
+    # animations, graphs, lights (Corsair keyboard)
+    pause shortcuts animations graphs lights
+    # Programs that are games although Mozaic doesn't notice, and the other way round
+    # game "SomeGame.exe"
+    # not_game "SomePlayer.exe"
+}
+
+# --- Neumorphism ------------------------------------------------------------------
+# Options of "skin neumorphism"
+neumorphism {
+    # auto (like Windows) | light | dark
+    theme auto
+    # Color of the material, and of what is active. Shadows and texts follow them.
+    # auto = the theme's color, and the indicator color of client.focused
+    background auto
+    accent auto
+    # How far things rise and sink (pixels), and how strong the shadows are (percent)
+    depth 6
+    intensity 60
+    # Rounded corners and width of the material around every window, in pixels
+    radius 16
+    bezel 7
+    # Windows without the focus: recessed | flat
+    inactive recessed
+    # A thin line in the accent color around the active window
+    accent_line yes
+    # The material also covers the desktop (no = the wallpaper stays visible)
+    desk yes
+    # Windows rise and sink smoothly when the focus moves
+    animation yes
+}
 
 # --- Bar ------------------------------------------------------------------------
 bar {
@@ -329,6 +393,27 @@ dock {
         indicator  #5cc8ff
         urgent     #ff8a3d
     }
+}
+
+# --- Side column -----------------------------------------------------------------
+# Graphs, a calendar and the events of the selected day at the side of the screen.
+# $mod+c shows and hides it. Calendars (Google Calendar and others) are added in
+# Mozaic Settings: their addresses are secret, so they are not kept in this file.
+sidebar {
+    enabled no
+    # left | right
+    position right
+    width 320
+    # What to show, top to bottom
+    show graphs calendar events
+    graphs cpu cpufreq cputemp gpu ram net audio
+    graph_height 54
+    # auto (like Windows) | monday | sunday | saturday
+    week_start auto
+    week_numbers no
+    # How often the calendars are downloaded, in minutes
+    refresh 15
+    # output *                  # on every monitor (default: the primary one)
 }
 
 # Programs to start with Mozaic (exec = once, exec_always = also on reload)

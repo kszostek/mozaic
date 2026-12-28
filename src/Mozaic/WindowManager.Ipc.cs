@@ -101,8 +101,17 @@ internal sealed partial class WindowManager
                 case "get_dock":
                     _dock.Write(w);
                     break;
+                case "get_sidebar":
+                    _side.Write(w);
+                    break;
                 case "get_keyboard_lights":
                     _lights.Write(w);
+                    break;
+                case "get_skin":
+                    WriteSkin(w, payload);
+                    break;
+                case "get_game_mode":
+                    WriteGameMode(w);
                     break;
                 case "get_config":
                     w.WriteStartObject();

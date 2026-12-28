@@ -25,6 +25,7 @@ internal sealed class AppOptions
     public bool TestKeys { get; private set; }
     /// <summary>Draws the dock into a picture instead of running.</summary>
     public string? RenderDockPath { get; private set; }
+    public string? RenderSidebarPath { get; private set; }
     public double RenderDockMouse { get; private set; } = -1;
     public string? RenderWallpaper { get; private set; }
     public bool ShowHelp { get; private set; }
@@ -66,6 +67,7 @@ internal sealed class AppOptions
                 case "--test-shell": o.TestShell = true; break;
                 case "--test-keys": o.TestKeys = true; break;
                 case "--render-dock": o.RenderDockPath = Path.GetFullPath(Next()); break;
+                case "--render-sidebar": o.RenderSidebarPath = Path.GetFullPath(Next()); break;
                 case "--wallpaper": o.RenderWallpaper = Path.GetFullPath(Next()); break;
                 case "--mouse": o.RenderDockMouse = double.Parse(Next(), System.Globalization.CultureInfo.InvariantCulture); break;
                 case "-h": case "--help": case "/?": o.ShowHelp = true; break;
@@ -89,6 +91,7 @@ Usage: Mozaic.exe [options]
       --instance <name> Run an isolated instance (own pipe, state and log)
       --manage-only <regex>  Only manage windows whose title matches (testing)
       --render-dock <png>    Draw the dock into a picture, without starting (--mouse 0..1: hover there)
+      --render-sidebar <png> Draw the side column into a picture, without starting
 
 Control a running instance with mozaic-msg.exe, e.g.:  mozaic-msg workspace 3
 """;

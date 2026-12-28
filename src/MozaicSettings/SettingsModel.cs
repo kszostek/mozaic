@@ -245,6 +245,7 @@ public sealed partial class SettingsModel : Observable
         new("default", L.T("Split")),
         new("tabbed", L.T("Tabbed")),
         new("stacking", L.T("Stacked")),
+        new("main", L.T("With a main window")),
     };
 
     public string WorkspaceLayout { get => Get("workspace_layout") ?? "default"; set => SetRaw("workspace_layout", value); }

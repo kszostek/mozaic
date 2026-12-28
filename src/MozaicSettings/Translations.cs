@@ -134,6 +134,37 @@ internal static partial class L
 
         // ---- Appearance
         A("Gaps, borders, colors and font. The preview updates as you change things.", "Odstępy, ramki, kolory i czcionka. Podgląd zmienia się na bieżąco.");
+        A("Skin", "Skórka");
+        A("Classic", "Klasyczna");
+        A("Neumorphism", "Neumorfizm");
+        A("Neumorphism: everything is pressed out of one soft material. The active window is raised, the others are recessed.",
+            "Neumorfizm: wszystko jest wytłoczone w jednym miękkim materiale. Aktywne okno jest wyniesione, pozostałe wklęsłe.");
+        A("Material", "Materiał");
+        A("The shadows and the color of the texts follow the color of the material.", "Cienie i kolor tekstów dopasowują się do koloru materiału.");
+        A("Like Windows", "Jak w Windows");
+        A("Light", "Jasny");
+        A("Dark", "Ciemny");
+        A("Own color", "Własny kolor");
+        A("Accent color", "Kolor akcentu");
+        A("Color of what is active. Off = the indicator color of client.focused.", "Kolor tego, co aktywne. Wył. = kolor wskaźnika z client.focused.");
+        A("Depth", "Głębokość");
+        A("How far things rise and sink, in pixels.", "Jak mocno elementy wystają i zapadają się, w pikselach.");
+        A("Light and shadow", "Światło i cień");
+        A("How strong they are.", "Ich siła.");
+        A("Rounding", "Zaokrąglenie");
+        A("Corner radius of the frames around windows, in pixels.", "Promień narożników obramowań okien, w pikselach.");
+        A("Frame around windows", "Obramowanie okien");
+        A("How much of the material is visible around every window, in pixels.", "Ile materiału widać wokół każdego okna, w pikselach.");
+        A("Windows without the focus", "Nieaktywne okna");
+        A("Recessed", "Wklęsłe");
+        A("Flat", "Płaskie");
+        A("Line around the active window", "Linia wokół aktywnego okna");
+        A("A thin line in the accent color.", "Cienka linia w kolorze akcentu.");
+        A("Cover the desktop", "Zakryj pulpit");
+        A("The material also lies behind the windows. Off = the wallpaper is visible between them.", "Materiał jest też pod oknami. Wył. = między oknami widać tapetę.");
+        A("Animation", "Animacja");
+        A("Windows rise and sink smoothly when the focus moves.", "Okna płynnie wynoszą się i zapadają przy zmianie aktywnego okna.");
+        A("The skin draws its own frames around windows, so the options below it does not use are off.", "Skórka rysuje własne obramowania okien, więc opcje, których nie używa, są wyłączone.");
         A("Gaps", "Odstępy");
         A("Between windows", "Między oknami");
         A("Space between neighbouring windows, in pixels at 100% scaling.", "Odstęp między sąsiednimi oknami, w pikselach przy skali 100%.");
@@ -427,5 +458,153 @@ internal static partial class L
             "Potrzebna jest biblioteka iCUE SDK. Jej licencja nie pozwala dołączyć jej do Mozaica: pobierz iCUESDK_….zip ze strony Corsaira i dodaj tutaj.");
         A("This file does not contain the 64-bit iCUE SDK library (iCUESDK.x64….dll).",
             "Ten plik nie zawiera 64-bitowej biblioteki iCUE SDK (iCUESDK.x64….dll).");
+        A("Mozaic is not running.", "Mozaic nie jest uruchomiony.");
+
+        // ---- Layout with a main window, undo
+        A("With a main window", "Z oknem głównym");
+        A("Layout with a main window", "Układ z oknem głównym");
+        A("One large window, the others in columns beside it. $mod+m switches it on for a workspace, $mod+Shift+m makes the active window the main one.",
+            "Jedno duże okno, a pozostałe w kolumnach obok. $mod+m włącza ten układ na obszarze roboczym, $mod+Shift+m robi z aktywnego okna główne.");
+        A("Place of the main window", "Miejsce okna głównego");
+        A("In the middle, columns on both sides", "Na środku, kolumny po obu stronach");
+        A("On the left, a column on the right", "Po lewej, kolumna po prawej");
+        A("On the right, a column on the left", "Po prawej, kolumna po lewej");
+        A("Width of the main window", "Szerokość okna głównego");
+        A("New windows", "Nowe okna");
+        A("Go to a column at the side", "Trafiają do kolumny z boku");
+        A("Become the main window", "Stają się oknem głównym");
+        A("Undo and large windows", "Cofanie i duże okno");
+        A("{undo} takes back the last change of the layout (a move, a split, a new size), {redo} brings it back. {layout main toggle} puts one large window in the middle and the others beside it, {swap main} makes the active window the large one.",
+            "{undo} cofa ostatnią zmianę układu (przesunięcie, podział, rozmiar), {redo} ją przywraca. {layout main toggle} ustawia jedno duże okno na środku, a pozostałe obok, {swap main} robi z aktywnego okna to duże.");
+        A("Side column and games", "Kolumna boczna i gry");
+        A("{sidebar toggle} shows a column with performance graphs, a calendar and the events of the selected day. While a game runs in fullscreen, Mozaic stays out of its way; {game_mode toggle} switches that by hand.",
+            "{sidebar toggle} pokazuje kolumnę z wykresami wydajności, kalendarzem i wydarzeniami wybranego dnia. Gdy gra działa na pełnym ekranie, Mozaic schodzi jej z drogi; {game_mode toggle} przełącza to ręcznie.");
+
+        // ---- Game mode
+        A("Notice games", "Wykrywaj gry");
+        A("While a game runs in fullscreen, Mozaic stays out of its way. Afterwards everything returns by itself. $mod+g switches it on and off by hand.",
+            "Gdy gra działa na pełnym ekranie, Mozaic schodzi jej z drogi. Potem wszystko samo wraca. $mod+g włącza i wyłącza ten tryb ręcznie.");
+        A("Switched off while playing", "Wyłączane na czas gry");
+        A("Shortcuts and mouse control", "Skróty i sterowanie myszą");
+        A("Animations", "Animacje");
+        A("Keyboard lights", "Podświetlenie klawiatury");
+        A("Add…", "Dodaj…");
+        A("Programs", "Programy");
+        A("Always a game (one program per line)", "Zawsze gra (jeden program w wierszu)");
+        A("Never a game (one program per line)", "Nigdy nie gra (jeden program w wierszu)");
+        A("Games from Steam, Epic, GOG and others, and those Windows knows, are recognized without these lists.",
+            "Gry ze Steama, Epica, GOG-a i innych oraz te, które zna Windows, są rozpoznawane bez tych list.");
+
+        // ---- Side column
+        A("At the side of the screen: performance graphs, below them a calendar and the events of the selected day from Google Calendar. Windows never cover it.",
+            "Z boku ekranu: wykresy wydajności, pod nimi kalendarz i wydarzenia wybranego dnia z Kalendarza Google. Okna nigdy jej nie zasłaniają.");
+        A("Show the side column", "Pokaż kolumnę boczną");
+        A("The shortcut $mod+c shows and hides it at any time.", "Skrót $mod+c pokazuje ją i chowa w każdej chwili.");
+        A("Side of the screen", "Strona ekranu");
+        A("On the left", "Po lewej");
+        A("On the right", "Po prawej");
+        A("Width", "Szerokość");
+        A("Calendar", "Kalendarz");
+        A("Events of the selected day", "Wydarzenia wybranego dnia");
+        A("Google Calendar", "Kalendarz Google");
+        A("Add calendars", "Dodaj kalendarze");
+        A("Everything you have in Google Calendar, by itself: your own calendars, those others share with you, the ones you subscribe to, holidays, birthdays and tasks. Calendars you add in Google later appear too.",
+            "Wszystko, co masz w Kalendarzu Google, bez kopiowania adresów: kalendarze własne, udostępnione przez innych i subskrybowane, święta, urodziny i zadania. Kalendarze dodane w Google później też się pojawią.");
+        A("Connect a Google account", "Połącz konto Google");
+        A("Disconnect", "Odłącz");
+        A("Try again", "Spróbuj ponownie");
+        A("Sign in again", "Zaloguj się ponownie");
+        A("Asking Google for the calendars…", "Pytam Google o kalendarze…");
+        A("Connected. The side column shows the calendars that are ticked:", "Połączono. Kolumna boczna pokazuje zaznaczone kalendarze:");
+        A("Disconnect the Google account from Mozaic? Nothing changes in Google Calendar. To connect it again you need the file from Google, or a new access.",
+            "Odłączyć konto Google od Mozaica? W Kalendarzu Google nic się nie zmieni. Do ponownego połączenia będzie potrzebny plik pobrany z Google albo nowy dostęp.");
+        A("Google only lets programs in that are registered with it. You do that once, for yourself: the access belongs to you and only works with your account. Use the same Google account in every step.",
+            "Google wpuszcza tylko zarejestrowane programy. Robisz to raz, dla siebie: dostęp należy do Ciebie i działa tylko z Twoim kontem. W każdym kroku używaj tego samego konta Google.");
+        A("1. Create the access", "1. Utwórz dostęp");
+        A("As the application type choose “Desktop app”, accept the terms and click “Continue”. Then click “Download JSON”: this file is only offered once.",
+            "Jako typ aplikacji (Application type) wybierz „Desktop app”, zaakceptuj warunki i kliknij „Continue”. Potem kliknij „Download JSON”: ten plik można pobrać tylko raz.");
+        A("Open the Google page", "Otwórz stronę Google");
+        A("2. Switch on the calendar and the tasks", "2. Włącz kalendarz i zadania");
+        A("Select the project from step 1 (Google calls it “personal-mode-app” if you did not change the name) and confirm.",
+            "Wybierz projekt z kroku 1 (Google nazywa go „personal-mode-app”, jeśli nie zmienisz nazwy) i potwierdź.");
+        A("3. Choose the downloaded file and sign in", "3. Wskaż pobrany plik i zaloguj się");
+        A("You sign in on Google’s own page in your browser. Mozaic can only read the calendars and tasks, and never sees your password.",
+            "Logujesz się na stronie Google w swojej przeglądarce. Mozaic może tylko odczytywać kalendarze i zadania i nigdy nie widzi Twojego hasła.");
+        A("Choose file…", "Wybierz plik…");
+        A("Sign in with Google", "Zaloguj się w Google");
+        A("The file from Google", "Plik pobrany z Google");
+        A("File from Google", "Plik z Google");
+        A("The access from last time is still here: just sign in. Only if that does not work, start with step 1.",
+            "Dostęp z poprzedniego razu nadal tu jest: wystarczy się zalogować. Zacznij od kroku 1 tylko wtedy, gdy to nie zadziała.");
+        A("This is not the file from step 1. Its name usually begins with client_secret.", "To nie jest plik z kroku 1. Jego nazwa zwykle zaczyna się od client_secret.");
+        A("The file fits. Now sign in.", "Plik jest dobry. Teraz się zaloguj.");
+        A("Waiting for you to sign in in the browser…", "Czekam, aż zalogujesz się w przeglądarce…");
+        A("Google did not allow Mozaic to see the calendars. Sign in again and tick all the boxes on Google’s page.",
+            "Google nie pozwolił Mozaicowi widzieć kalendarzy. Zaloguj się jeszcze raz i zaznacz wszystkie pola na stronie Google.");
+        A("Google did not let Mozaic in. Use the account you created the access with, and allow both the calendars and the tasks.",
+            "Google nie wpuścił Mozaica. Użyj konta, na którym powstał dostęp, i zezwól na kalendarze oraz zadania.");
+        A("Google does not accept the sign-in any more. Sign in again.", "Google nie przyjmuje już tego logowania. Zaloguj się ponownie.");
+        A("Google does not know the access from step 1 any more. Connect the account again.", "Google nie zna już dostępu z kroku 1. Połącz konto od nowa.");
+        A("The calendar is not switched on in the Google project (step 2). After switching it on, it can take a few minutes.",
+            "Kalendarz nie jest włączony w projekcie Google (krok 2). Po włączeniu może to potrwać kilka minut.");
+        A("Google could not be reached. Is there an internet connection?", "Nie udało się połączyć z Google. Czy jest połączenie z internetem?");
+        A("Google gave an answer Mozaic does not understand.", "Google odpowiedział w sposób, którego Mozaic nie rozumie.");
+        A("Google Calendar was not connected. You can close this page.", "Kalendarz Google nie został połączony. Możesz zamknąć tę stronę.");
+        A("Done. You can close this page and go back to Mozaic.", "Gotowe. Możesz zamknąć tę stronę i wrócić do Mozaica.");
+        A("Calendars with an address", "Kalendarze z adresem");
+        A("For calendars from other services, or Google Calendar without signing in: an address in the iCal format is enough. It is stored encrypted and never appears in the config file.",
+            "Dla kalendarzy z innych usług albo dla Kalendarza Google bez logowania: wystarczy adres w formacie iCal. Mozaic zapisuje go zaszyfrowany, nigdy w pliku konfiguracji.");
+        A("No calendar with an address.", "Brak kalendarzy z adresem.");
+        A("Download the events every", "Pobieraj wydarzenia co");
+        A("Google passes on changes at once with a connected account, but with a delay under an address.",
+            "Z połączonego konta zmiany są widoczne od razu przy pobraniu, a pod adresem iCal Google pokazuje je z opóźnieniem.");
+        A("First day of the week", "Pierwszy dzień tygodnia");
+        A("As in Windows", "Jak w Windows");
+        A("Monday", "Poniedziałek");
+        A("Sunday", "Niedziela");
+        A("Saturday", "Sobota");
+        A("Week numbers", "Numery tygodni");
+        A("Height of each graph", "Wysokość każdego wykresu");
+        A("The bar and the dock can show the same graphs. You can switch them off there (pages Bar and Dock).",
+            "Pasek i dock mogą pokazywać te same wykresy. Możesz je tam wyłączyć (strony Pasek i Dock).");
+        A("Remove the calendar \"{0}\" from Mozaic? Nothing changes in Google Calendar.", "Usunąć kalendarz „{0}” z Mozaica? W Kalendarzu Google nic się nie zmieni.");
+        A("How to get the address", "Skąd wziąć adres");
+        A("1. Open the settings of Google Calendar and click a calendar on the left, under “Settings for my calendars”.",
+            "1. Otwórz ustawienia Kalendarza Google i kliknij kalendarz po lewej, pod „Ustawienia moich kalendarzy”.");
+        A("2. Click “Integrate calendar” and copy the “Secret address in iCal format”.",
+            "2. Kliknij „Integrowanie kalendarza” i skopiuj „Tajny adres w formacie iCal”.");
+        A("3. Paste it below.", "3. Wklej go poniżej.");
+        A("Copy the addresses in Google Calendar", "Skopiuj adresy w Kalendarzu Google");
+        A("2. Click “Integrate calendar” and copy the “Secret address in iCal format”. It appears below by itself.",
+            "2. Kliknij „Integrowanie kalendarza” i skopiuj „Tajny adres w formacie iCal”. Kalendarz sam pojawi się poniżej.");
+        A("3. Do the same with the next calendar. Come back here when you have all of them.",
+            "3. Zrób to samo z następnym kalendarzem. Wróć tutaj, gdy będą już wszystkie.");
+        A("Paste addresses", "Wklej adresy");
+        A("Found calendars", "Znalezione kalendarze");
+        A("Waiting for the first address…", "Czekam na pierwszy adres…");
+        A("Remove", "Usuń");
+        A("Add ({0})", "Dodaj ({0})");
+        A("There is no address of a calendar in the clipboard.", "W schowku nie ma adresu kalendarza.");
+        A("This calendar is already in Mozaic.", "Ten kalendarz jest już w Mozaicu.");
+        A("Whoever knows these addresses can read the calendars, so they are not shown here and are stored encrypted. Other calendars in the iCal format and .ics files work too: copy the address and click “Paste addresses”.",
+            "Kto zna te adresy, może czytać kalendarze, dlatego nie są tu pokazywane, a Mozaic zapisuje je zaszyfrowane. Inne kalendarze w formacie iCal i pliki .ics też działają: skopiuj adres i kliknij „Wklej adresy”.");
+        A("This is the public address, but the calendar is not public. Copy the secret address instead.",
+            "To jest adres publiczny, a ten kalendarz nie jest publiczny. Skopiuj zamiast niego tajny adres.");
+        A("Open the settings of Google Calendar", "Otwórz ustawienia Kalendarza Google");
+        A("Secret address", "Tajny adres");
+        A("Check", "Sprawdź");
+        A("Color", "Kolor");
+        A("Whoever knows this address can read the calendar, so it is hidden here and stored encrypted. Other calendars in the iCal format work too.",
+            "Kto zna ten adres, może czytać kalendarz, dlatego jest tu ukryty i zapisywany w postaci zaszyfrowanej. Inne kalendarze w formacie iCal też działają.");
+        A("Downloading…", "Pobieranie…");
+        A("It works. Events in the next 30 days: {0}", "Działa. Wydarzenia w ciągu najbliższych 30 dni: {0}");
+        A("This is not an address of a calendar.", "To nie jest adres kalendarza.");
+        A("The calendar could not be downloaded. Is there an internet connection?", "Nie udało się pobrać kalendarza. Czy jest połączenie z internetem?");
+        A("There is no calendar at this address. Was it copied completely?", "Pod tym adresem nie ma kalendarza. Czy został skopiowany w całości?");
+        A("This calendar is too large.", "Ten kalendarz jest za duży.");
+        A("The address does not lead to a calendar. You need the secret address in iCal format (it ends with .ics).",
+            "Adres nie prowadzi do kalendarza. Potrzebny jest tajny adres w formacie iCal (kończy się na .ics).");
+        A("File {0}", "Plik {0}");
+        A("Calendar from {0}", "Kalendarz z {0}");
     }
 }

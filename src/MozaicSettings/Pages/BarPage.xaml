@@ -44,7 +44,7 @@
             </l:SettingRow>
 
             <TextBlock Text="{l:T Status}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <StackPanel>
                     <WrapPanel>
                         <CheckBox Content="{l:T Processor}" IsChecked="{Binding StatusCpu}" Margin="0,0,22,6" />
@@ -61,10 +61,10 @@
                     <TextBlock Text="{l:T 'Status program (optional, i3bar protocol or plain text lines; replaces the blocks above)'}" Style="{StaticResource Secondary}" Margin="0,12,0,4" />
                     <TextBox Text="{Binding StatusCommand, UpdateSourceTrigger=LostFocus}" FontFamily="{StaticResource MonoFont}" />
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
 
             <TextBlock Text="{l:T Performance graphs}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="{l:T 'Graphs on the bar, between the window title and the status. Click one to open Task Manager.'}" Style="{StaticResource Secondary}" Margin="0,0,0,10" TextWrapping="Wrap" />
                     <WrapPanel>
@@ -114,10 +114,10 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
 
             <TextBlock Text="{l:T Colors}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <StackPanel>
                     <WrapPanel Margin="0,0,0,10">
                         <StackPanel Margin="0,0,24,6">
@@ -163,7 +163,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
 
             <TextBlock Text="{l:T Windows taskbar}" Style="{StaticResource SectionTitle}" />
             <l:SettingRow Icon="&#xE75B;" Title="{l:T Automatically hide the Windows taskbar}"

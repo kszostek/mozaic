@@ -16,15 +16,15 @@ internal static unsafe class DockPicture
 {
     public static int Run(AppOptions opts)
     {
-        var path = opts.ConfigPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "mozaic", "config");
-        var cfg = File.Exists(path) ? ConfigParser.Parse(File.ReadAllText(path), path) : ConfigParser.Parse(DefaultConfig.Text);
+        var (cfg, path) = LoadConfig(opts);
         var monitors = Monitors.Enumerate();
         var monitor = monitors.Find(m => m.Primary) ?? monitors[0];
         var screen = monitors.Select(m => m.Bounds).Aggregate((a, b) =>
             new Rect(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom)));
 
         var graphs = cfg.Dock.Graphs.ToDictionary(k => k, k => Sample(k, Math.Max(10, cfg.Dock.GraphWidth / 2)));
-        var data = new DockData { GetConfig = () => cfg, Graph = k => graphs.GetValueOrDefault(k) };
+        var skin = cfg.Skin == "neumorphism" ? NeuSkin.Create(cfg, SystemTheme.IsDark()) : null;
+        var data = new DockData { GetConfig = () => cfg, GetSkin = () => skin, Graph = k => graphs.GetValueOrDefault(k) };
         var view = new DockView { Data = data, Headless = true, Area = monitor.Bounds, Dpi = monitor.Dpi };
         Backdrop? sharp = null;
         using var done = new ManualResetEventSlim();
@@ -87,27 +87,35 @@ internal static unsafe class DockPicture
         var area = sharp.Area;
         var px = new uint[area.Width * area.Height];
         for (int y = 0; y < area.Height; y++) sharp.Row(area.Top + y, area.Left, px.AsSpan(y * area.Width, area.Width));
-        void Overlay(LayeredSurface s, (int X, int Y) at)
-        {
-            for (int y = 0; y < s.Height; y++)
-            {
-                int py = at.Y + y - area.Top;
-                if (py < 0 || py >= area.Height) continue;
-                for (int x = 0; x < s.Width; x++)
-                {
-                    int tx = at.X + x - area.Left;
-                    if (tx >= 0 && tx < area.Width) px[py * area.Width + tx] = PixelImage.Over(s.Bits[y * s.Width + x], 0xFF000000 | px[py * area.Width + tx]);
-                }
-            }
-        }
-        foreach (var p in dock.Panels) Overlay(p.Picture, p.Origin);
-        if (dock.Panels.Any(p => p.Tip != null)) Overlay(dock.Tip.Picture, dock.Tip.Origin);
+        if (skin is { Desk: true }) Array.Fill(px, 0xFF000000 | skin.Palette.Base);
+        foreach (var p in dock.Panels)
+            if (p.Picture is { } pic) Overlay(pic.Pixels, pic.X - area.Left, pic.Y - area.Top, px, area.Width, area.Height);
+        if (dock.Panels.Any(p => p.Tip != null) && dock.Tip.Picture is { } tip) Overlay(tip.Pixels, tip.X - area.Left, tip.Y - area.Top, px, area.Width, area.Height);
         WritePng(opts.RenderDockPath!, area.Width, area.Height, px);
         Log.Info("wrote " + opts.RenderDockPath);
         return 0;
     }
 
-    private static GraphData Sample(string kind, int capacity)
+    internal static (MozaicConfig Config, string Path) LoadConfig(AppOptions opts)
+    {
+        var path = opts.ConfigPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config", "mozaic", "config");
+        return (File.Exists(path) ? ConfigParser.Parse(File.ReadAllText(path), path) : ConfigParser.Parse(DefaultConfig.Text), path);
+    }
+
+    /// <summary>Puts a panel on the picture of the screen.</summary>
+    internal static void Overlay(LayeredSurface s, int left, int top, uint[] px, int width, int height)
+    {
+        for (int y = Math.Max(0, -top); y < s.Height && top + y < height; y++)
+        {
+            for (int x = Math.Max(0, -left); x < s.Width && left + x < width; x++)
+            {
+                ref uint p = ref px[(top + y) * width + left + x];
+                p = PixelImage.Over(s.Bits[y * s.Width + x], 0xFF000000 | p);
+            }
+        }
+    }
+
+    internal static GraphData Sample(string kind, int capacity)
     {
         var rnd = new Random(kind.Length * 31 + kind[0]);
         var g = new GraphData(kind, capacity)
@@ -145,7 +153,7 @@ internal static unsafe class DockPicture
         return list;
     }
 
-    private static void WritePng(string path, int width, int height, uint[] rgb)
+    internal static void WritePng(string path, int width, int height, uint[] rgb)
     {
         using var file = File.Create(path);
         file.Write(stackalloc byte[] { 0x89, (byte)'P', (byte)'N', (byte)'G', 13, 10, 26, 10 });

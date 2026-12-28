@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Mozaic.Core.Commands;
 using Mozaic.Core.Config;
+using Mozaic.Core.Neumorphism;
 
 namespace Mozaic.Settings;
 
@@ -75,6 +76,13 @@ public sealed class KeyboardView : FrameworkElement
             dc.DrawText(ft, new Point(u * 0.1, 10));
         }
 
+        // In the neumorphic skin the keys are raised, and the held modifiers pressed in.
+        var soft = Title == null ? Soft.GetPalette(this) : null;
+        if (soft != null)
+        {
+            DrawSoftKeys(dc, soft, map, u, dpi);
+            (dim, text) = (Paint(NeuPalette.Readable(soft.Dim, soft.Base, 4)), Paint(soft.Text));
+        }
         foreach (var cap in Caps)
         {
             var r = CapRect(cap, u);
@@ -84,21 +92,24 @@ public sealed class KeyboardView : FrameworkElement
             {
                 var (label, cat) = KeyboardLabels.Describe(binding.Command);
                 var col = KeyboardLabels.ColorOf(cat);
-                var fill = new SolidColorBrush(dark ? Color.FromArgb(0x55, col.R, col.G, col.B) : Color.FromArgb(0x33, col.R, col.G, col.B));
-                dc.DrawRoundedRectangle(fill, new Pen(new SolidColorBrush(col), 1.5), r, radius, radius);
-                dc.DrawRoundedRectangle(new SolidColorBrush(col), null, new Rect(r.X, r.Y, r.Width, Math.Max(3, u * 0.07)), radius / 2, radius / 2);
+                if (soft == null)
+                {
+                    var fill = new SolidColorBrush(dark ? Color.FromArgb(0x55, col.R, col.G, col.B) : Color.FromArgb(0x33, col.R, col.G, col.B));
+                    dc.DrawRoundedRectangle(fill, new Pen(new SolidColorBrush(col), 1.5), r, radius, radius);
+                    dc.DrawRoundedRectangle(new SolidColorBrush(col), null, new Rect(r.X, r.Y, r.Width, Math.Max(3, u * 0.07)), radius / 2, radius / 2);
+                }
                 DrawText(dc, cap.Label, regular, u * 0.17, dim, new Rect(r.X + u * 0.08, r.Y + u * 0.08, r.Width, u * 0.25), TextAlignment.Left, 1, dpi);
                 DrawText(dc, label, bold, u * 0.19, text, new Rect(r.X + u * 0.05, r.Y + u * 0.33, r.Width - u * 0.1, r.Height - u * 0.36), TextAlignment.Center, 2, dpi);
             }
             else if (KeyboardLayout.IsLayerModifier(cap.Vk, Modifiers))
             {
                 var acc = new SolidColorBrush(Color.FromRgb(0x2E, 0x9E, 0xF4));
-                dc.DrawRoundedRectangle(acc, null, r, radius, radius);
-                DrawText(dc, cap.Label, bold, u * 0.22, Brushes.White, new Rect(r.X, r.Y + r.Height / 2 - u * 0.17, r.Width, u * 0.34), TextAlignment.Center, 1, dpi);
+                if (soft == null) dc.DrawRoundedRectangle(acc, null, r, radius, radius);
+                DrawText(dc, cap.Label, bold, u * 0.22, soft != null ? Paint(soft.AccentText) : Brushes.White, new Rect(r.X, r.Y + r.Height / 2 - u * 0.17, r.Width, u * 0.34), TextAlignment.Center, 1, dpi);
             }
             else
             {
-                dc.DrawRoundedRectangle(keyFill, keyStroke, r, radius, radius);
+                if (soft == null) dc.DrawRoundedRectangle(keyFill, keyStroke, r, radius, radius);
                 DrawText(dc, cap.Label, regular, u * 0.17, dim, new Rect(r.X + u * 0.08, r.Y + u * 0.08, r.Width, u * 0.25), TextAlignment.Left, 1, dpi);
             }
         }
@@ -117,6 +128,24 @@ public sealed class KeyboardView : FrameworkElement
                 x += 22 + ft.Width + 26;
             }
         }
+    }
+
+    private static SolidColorBrush Paint(uint rgb) => new(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
+
+    private void DrawSoftKeys(DrawingContext dc, NeuPalette p, Dictionary<int, Binding> map, double u, double k)
+    {
+        int room = (int)Math.Ceiling(6 * k), w = (int)Math.Ceiling(ActualWidth * k) + 2 * room, h = (int)Math.Ceiling(ActualHeight * k) + 2 * room;
+        if (w > 8000 || h > 4000) return;
+        var px = new uint[w * h];
+        foreach (var cap in Caps)
+        {
+            var r = CapRect(cap, u);
+            bool held = !map.TryGetValue(cap.Vk, out var binding) && KeyboardLayout.IsLayerModifier(cap.Vk, Modifiers);
+            uint? fill = binding != null ? NeuPalette.Mix(p.Base, KeyboardLabels.Rgb(KeyboardLabels.Describe(binding.Command).Category), p.IsDark ? 0.33 : 0.26) : null;
+            Relief.Shape(room + r.Left * k, room + r.Top * k, room + r.Right * k, room + r.Bottom * k, u * 0.17 * k, held ? -1 : binding != null ? 1 : 0.6, 1.8 * k, p, fill)
+                .Draw(px, w, 0, 0, p);
+        }
+        dc.DrawImage(Soft.Picture(px, w, h, k), new Rect(-room / k, -room / k, w / k, h / k));
     }
 
     private static void DrawText(DrawingContext dc, string s, Typeface face, double size, Brush brush, Rect r, TextAlignment align, int lines, double dpi)

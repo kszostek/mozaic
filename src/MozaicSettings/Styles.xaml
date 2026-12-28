@@ -4,6 +4,9 @@
 
     <l:CategoryBrushConverter x:Key="CategoryBrush" />
     <l:AnyOutputConverter x:Key="AnyOutput" />
+    <BooleanToVisibilityConverter x:Key="ShowIf" />
+    <!-- Below cards; larger in the neumorphic skin (Soft.cs) -->
+    <Thickness x:Key="CardMargin">0,0,0,4</Thickness>
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas</FontFamily>
 
@@ -41,13 +44,13 @@
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     </Style>
 
-    <Style x:Key="Card" TargetType="Border">
+    <Style x:Key="Card" TargetType="l:SoftBorder">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="8" />
         <Setter Property="Padding" Value="16,12" />
-        <Setter Property="Margin" Value="0,0,0,4" />
+        <Setter Property="Margin" Value="{DynamicResource CardMargin}" />
     </Style>
 
     <!-- Settings card with icon, title, description and a control on the right -->
@@ -56,7 +59,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="l:SettingRow">
-                    <Border Style="{StaticResource Card}" MinHeight="62">
+                    <l:SoftBorder Style="{StaticResource Card}" MinHeight="62">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -71,7 +74,7 @@
                             </StackPanel>
                             <ContentPresenter Grid.Column="2" VerticalAlignment="Center" />
                         </Grid>
-                    </Border>
+                    </l:SoftBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Description" Value="">
                             <Setter TargetName="desc" Property="Visibility" Value="Collapsed" />
@@ -96,8 +99,9 @@
                         <TextBlock x:Name="state" Text="{l:T Off}" VerticalAlignment="Center" Margin="0,0,12,0" MinWidth="44"
                                    TextAlignment="Right" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <Grid Width="40" Height="20">
-                            <Border x:Name="track" CornerRadius="10" BorderThickness="1"
-                                    BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" Background="Transparent" />
+                            <l:SoftBorder x:Name="track" CornerRadius="10" BorderThickness="1" Shape="Recessed"
+                                          BorderBrush="{DynamicResource TextFillColorSecondaryBrush}" Background="Transparent" />
+
                             <Ellipse x:Name="thumb" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0,0,0"
                                      Fill="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Grid>
@@ -109,6 +113,7 @@
                             <Setter TargetName="thumb" Property="HorizontalAlignment" Value="Right" />
                             <Setter TargetName="thumb" Property="Margin" Value="0,0,4,0" />
                             <Setter TargetName="thumb" Property="Fill" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
+                            <Setter TargetName="track" Property="Lit" Value="True" />
                             <Setter TargetName="state" Property="Text" Value="{l:T On}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -132,19 +137,20 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="bd" CornerRadius="5" Margin="0,1" Padding="14,9" Background="Transparent">
+                    <l:SoftBorder x:Name="bd" CornerRadius="5" Margin="0,1" Padding="14,9" Background="Transparent" Shape="None">
                         <Grid>
-                            <Border x:Name="pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Margin="-14,0,0,0"
+                            <Border x:Name="pill" Width="3" Height="16" CornerRadius="1.5" HorizontalAlignment="Left" Margin="-8,0,0,0"
                                     Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Collapsed" />
                             <ContentPresenter />
                         </Grid>
-                    </Border>
+                    </l:SoftBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            <Setter TargetName="bd" Property="Shape" Value="Recessed" />
                             <Setter TargetName="pill" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -161,11 +167,11 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="bd" CornerRadius="14" Margin="0,0,6,0" Padding="14,5" BorderThickness="1"
-                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                            Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                    <l:SoftBorder x:Name="bd" CornerRadius="14" Margin="0,0,6,0" Padding="14,5" BorderThickness="1"
+                                  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                  Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
                         <ContentPresenter />
-                    </Border>
+                    </l:SoftBorder>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
@@ -173,6 +179,7 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter TargetName="bd" Property="Lit" Value="True" />
                             <Setter Property="Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -181,7 +188,8 @@
         </Setter>
     </Style>
 
-    <Style x:Key="KeyPill" TargetType="Border">
+    <Style x:Key="KeyPill" TargetType="l:SoftBorder">
+        <Setter Property="Depth" Value="1.5" />
         <Setter Property="CornerRadius" Value="4" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="BorderThickness" Value="1" />

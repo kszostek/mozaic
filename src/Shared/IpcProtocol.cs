@@ -15,7 +15,7 @@ internal static class IpcProtocol
     {
         "command", "get_tree", "get_workspaces", "get_outputs", "get_marks", "get_binding_modes",
         "get_binding_state", "get_version", "get_config", "get_windows", "get_candidates", "get_dock", "get_keyboard_lights",
-        "subscribe", "send_tick",
+        "get_skin", "get_game_mode", "get_sidebar", "subscribe", "send_tick",
     };
 
     private static string Sanitize(string s)

@@ -1,4 +1,5 @@
 using Mozaic.Core;
+using Mozaic.Core.Neumorphism;
 using Mozaic.Native;
 using Mozaic.Platform;
 
@@ -163,9 +164,21 @@ internal sealed unsafe class AppsPanel : DockPanel
 
         double left = X(0) - OriginX, right = X(width) - OriginX;
         _extent = (X(0), X(width));
-        DrawBackground(left, right, _centerX - OriginX, RestWidth / 2);
         double top = V.PanelTop - OriginY, bottom = V.PanelBottom - OriginY;
-        Glass.Light(Surface, left, top, right, bottom, _mouse - OriginX, _amount, V.Scale);
+        var skin = V.Data.Skin;
+        if (skin != null)
+        {
+            // The panel is raised; the icons lie in a trough in it.
+            double edge = 4 * V.Scale;
+            Surface.Clear();
+            Neu.Panel(Surface, left, top, right, bottom, V.SoftRadius, V.SoftDepth, skin, !skin.Desk);
+            Neu.Shape(Surface, left + edge, top + edge, right - edge, bottom - edge, Math.Max(0, V.SoftRadius - edge), -1, V.SoftDepth * 0.7, skin);
+        }
+        else
+        {
+            DrawBackground(left, right, _centerX - OriginX, RestWidth / 2);
+            Glass.Light(Surface, left, top, right, bottom, _mouse - OriginX, _amount, V.Scale);
+        }
 
         double baseline = V.Baseline - OriginY;
         var colors = V.Data.Dock.Colors;
@@ -176,7 +189,8 @@ internal sealed unsafe class AppsPanel : DockPanel
             double cx = (s.Left + s.Right) / 2 - OriginX, shown = Ease(s.Presence);
             if (s.Kind == SlotKind.Separator)
             {
-                Glass.Groove(Surface, cx - V.Scale, top + 10 * V.Scale, bottom - 10 * V.Scale, V.Scale);
+                if (skin != null) Neu.Groove(Surface, cx - V.Scale, top + 13 * V.Scale, bottom - 13 * V.Scale, skin, V.Scale);
+                else Glass.Groove(Surface, cx - V.Scale, top + 10 * V.Scale, bottom - 10 * V.Scale, V.Scale);
                 s.Top = V.PanelTop;
                 continue;
             }
@@ -191,12 +205,25 @@ internal sealed unsafe class AppsPanel : DockPanel
             if (app is { Active: true })
             {
                 double pad = 4 * V.Scale;
-                Glass.Pill(Surface, cx - V.IconSize / 2.0 - pad, top + 5 * V.Scale, cx + V.IconSize / 2.0 + pad, bottom - 4 * V.Scale,
-                    11 * V.Scale, 0xFFFFFF, 0.13 * shown);
+                if (skin != null)
+                    // The active program rises out of the trough.
+                    Neu.Shape(Surface, cx - V.IconSize / 2.0 - pad * 0.5, top + 6.5 * V.Scale, cx + V.IconSize / 2.0 + pad * 0.5, bottom - 6.5 * V.Scale,
+                        Math.Max(4 * V.Scale, V.SoftRadius - 9 * V.Scale), shown, 3 * V.Scale, skin, NeuPalette.Mix(skin.Palette.Floor, skin.Palette.Base, shown));
+                else
+                    Glass.Pill(Surface, cx - V.IconSize / 2.0 - pad, top + 5 * V.Scale, cx + V.IconSize / 2.0 + pad, bottom - 4 * V.Scale,
+                        11 * V.Scale, 0xFFFFFF, 0.13 * shown);
             }
             var icon = s.Kind == SlotKind.Start ? V.Data.StartIcon : app?.Icon ?? Placeholder(app?.Name ?? "?");
             double opacity = shown * (_pressed == s ? 0.7 : 1);
             icon.Draw(Surface, cx - size / 2, y, size, opacity);
+            if (skin != null)
+            {
+                if (app is not { Windows.Count: > 0 }) continue;
+                var p = skin.Palette;
+                double half = (app.Active ? 9 : app.Windows.Count > 1 ? 5 : 2) * V.Scale, thick = 1.6 * V.Scale, cy = bottom - 9.5 * V.Scale;
+                Glass.Pill(Surface, cx - half - thick, cy - thick, cx + half + thick, cy + thick, thick, app.Urgent ? p.Urgent : app.Active ? p.Accent : p.Dim, shown);
+                continue;
+            }
             // Its reflection in the glass below.
             double depth = bottom - baseline - V.Scale;
             icon.Draw(Surface, cx - size / 2, baseline + lift * 0.5 + V.Scale, size, 0.45 * shown, flip: true, fadeHeight: depth, clipBottom: (int)bottom - 1);

@@ -3,7 +3,8 @@
 An **i3-style tiling window manager for Windows 11**. It uses i3's tree model, commands and config
 syntax — so your i3 muscle memory (and most of your i3 config) carries over — and adds what you want on
 Windows: mouse-driven tiling, Windows 11 border colors, a layout that survives restarts, a built-in launcher,
-a glass dock instead of the taskbar, a graphical settings app with a live keyboard cheat sheet, and crash safety.
+a glass dock instead of the taskbar, a side column with graphs and your Google Calendar, undo for the layout, a neumorphic
+skin, a graphical settings app with a live keyboard cheat sheet, and crash safety.
 
 ![Mozaic Settings – the shortcut guide](docs/images/settings-guide.png)
 
@@ -49,10 +50,12 @@ Highlights: **hold `` $mod+` ``** to see this keyboard on screen (add Shift for 
 when you let go) · `$mod+Enter` terminal · `$mod+d` launcher · `$mod+Shift+d` window switcher · `$mod+F1`
 searchable list of all shortcuts and commands · `$mod+h/j/k/l` focus, add Shift to move · `$mod+1…0` workspaces ·
 `$mod+b`/`$mod+v` split · `$mod+w`/`$mod+s`/`$mod+e` tabbed/stacked/split · `$mod+f` fullscreen ·
-`$mod+Shift+space` floating · `$mod+o` previous window · `$mod+r` resize mode · `$mod+Shift+c` reload · `$mod+Shift+x` exit Mozaic (`$mod+Shift+e` asks first).
+`$mod+Shift+space` floating · `$mod+o` previous window · `$mod+r` resize mode · `$mod+u` undo, add Shift to redo ·
+`$mod+m` [main window](#one-main-window) · `$mod+c` [side column](#side-column) · `$mod+g` [game mode](#game-mode) ·
+`$mod+Shift+c` reload · `$mod+Shift+x` exit Mozaic (`$mod+Shift+e` asks first).
 
-The cheat sheet and the exit shortcut work with older configs too: unless your config binds those keys or already
-uses `cheatsheet` / a plain `exit` elsewhere, Mozaic binds `` $mod+` `` / `` $mod+Shift+` `` and `$mod+Shift+x` for them.
+The newer shortcuts (cheat sheet, exit, undo, main window, side column, game mode) work with older configs too: unless
+your config binds those keys or already uses the same command elsewhere, Mozaic binds them by itself.
 
 ### Mouse
 
@@ -61,6 +64,33 @@ uses `cheatsheet` / a plain `exit` elsewhere, Mozaic binds `` $mod+` `` / `` $mo
 - **Drag the edge of a tiled window** to resize the split — the neighbour shrinks accordingly.
 - **`$mod` + left-drag** moves any window, **`$mod` + right-drag** resizes it (tiled windows: live resize).
 - Bar: click a workspace to switch, scroll to cycle. Tabs: click to focus, middle-click to close, scroll to switch.
+
+### Undo
+
+`$mod+u` takes back the last change of the layout: a move, a split, a new size, another layout, a window sent to another
+workspace or to the scratchpad. `$mod+Shift+u` brings it back. The last 50 steps are kept, also those made with the mouse;
+resizing with a held key counts as one step. Windows opened in the meantime stay, closed ones are left out.
+
+### One main window
+
+`$mod+m` gives a workspace one large window with the others in columns beside it, which suits large screens:
+
+```
+┌──────┬──────────────┬──────┐
+│  3   │              │  2   │
+├──────┤      1       ├──────┤
+│  5   │              │  4   │
+└──────┴──────────────┴──────┘
+```
+
+New windows go to the column with fewer windows. `$mod+Shift+m` makes the active window the main one; the two swap places. When the
+main window is closed, the next one takes its place, and moving and resizing work as usual. `$mod+m` again switches back.
+
+```
+main_layout center 50             # center | left | right, and the width in percent
+main_new_windows column           # column | main (a new window becomes the main one)
+workspace_layout main             # every new workspace starts like this
+```
 
 ## Dock
 
@@ -79,6 +109,132 @@ A glass dock takes the place of the Windows taskbar, in separate groups:
 The **Windows taskbar is hidden completely** while Mozaic runs, and its space goes to your windows. It returns when
 Mozaic exits, also after an error. If Mozaic is killed from outside, start it again (or restart Explorer) to get it back;
 `taskbar show` shows it at any time. `dock off` in the config keeps the Windows taskbar and shows no dock.
+
+## Side column
+
+![The side column in three looks](docs/images/side-column.png)
+
+A column on the left or right side of the screen, off by default. Switch it on in the settings app (**Side column**), or
+show and hide it with `$mod+c`. Windows never cover it; a fullscreen window hides it. From top to bottom:
+
+- **Performance graphs** – the same as on the bar and the dock, one below the other. Click one for Task Manager. If you
+  want them only here, use `graphs none` in `bar` and leave out `graphs` in the `groups` of `dock`.
+- **Calendar** – click a day to select it; the arrows or the mouse wheel change the month, a click on its name goes back
+  to today. Dots show the days with events, in the colors of your calendars.
+- **Events of the selected day** – what is happening now stands out, what is over is dimmed. Click an event, or
+  double-click a day, to open that day in Google Calendar.
+
+### Connecting Google Calendar
+
+**With your Google account** you see everything: your own calendars, those others share with you, the ones you subscribe to,
+holidays, birthdays and tasks, in the colors they have in Google. Calendars you add later appear by themselves, and each can
+be switched off.
+
+Google only lets registered programs in. Mozaic has no registration of its own; you make one for yourself, once, in
+Google's [personal mode](https://support.google.com/cloud/answer/15544987): it is free, needs no review by Google and only
+works with your account. Settings app → **Side column** → *Connect a Google account* leads through it:
+
+1. *Open the Google page*, choose *Desktop app*, accept the terms, *Continue*, then *Download JSON* (it is only offered once).
+2. *Open the Google page* for the project you just made, and switch on the Google Calendar API and the Google Tasks API.
+3. *Choose file…*, then *Sign in with Google*, with the same account.
+
+- You sign in on Google's page in your own browser. Mozaic never sees the password and may only read calendars and tasks.
+- The key Google gives Mozaic is stored in `%LOCALAPPDATA%\Mozaic`, encrypted for your Windows account, together with the
+  events of the last download. *Disconnect* deletes both and gives the key back to Google; you can also take it back in
+  [your Google account](https://myaccount.google.com/connections).
+- Events you declined and your working location are left out. Tasks appear on the day they are due; Google does not tell
+  other programs the time.
+
+**With an address**, for a single calendar without signing in, and for calendars from other services:
+
+1. Settings app → **Side column** → *Add calendars*. Leave this window open.
+2. In the browser, open the [settings of Google Calendar](https://calendar.google.com/calendar/r/settings), click a
+   calendar under *Settings for my calendars*, then *Integrate calendar*, and copy the *Secret address in iCal format*.
+3. The calendar appears in the window by itself, with its name and a color. When you have all of them, click *Add*.
+
+While the window is open, it picks up addresses of Google calendars from the clipboard and nothing else; *Paste addresses*
+takes several at once, and any other calendar in the iCal format (an `https` or `webcal` address, or an `.ics` file on your
+computer).
+
+- Google gives the secret address for the calendars under *Settings for my calendars*. A calendar of somebody else may only
+  have a *public* address, which works if its owner made it public (holidays, for example).
+- Whoever has the secret address can read the calendar. That is why it is **not** in the config file: Mozaic keeps it and
+  the downloaded events in `%LOCALAPPDATA%\Mozaic`, encrypted for your Windows account, and never writes it to the log.
+  If it got into the wrong hands, *Reset* next to it in Google Calendar creates a new one.
+- Google can take longer to pass on a change to this address.
+- With a work or school account, the administrator can switch off the secret address.
+
+The events are downloaded every 15 minutes (`refresh`). Without a connection you see those from the last download.
+
+```
+sidebar {                                  # or: sidebar on
+    enabled yes
+    position right                         # left | right
+    width 320
+    show graphs calendar events            # what to show, top to bottom
+    graphs cpu cpufreq cputemp gpu ram net audio
+    graph_height 54
+    week_start auto                        # auto (like Windows) | monday | sunday | saturday
+    week_numbers no
+    refresh 15                             # minutes between downloads
+    output primary                         # or DISPLAY2, or * for every monitor
+}
+```
+
+## Game mode
+
+While a game is in front in fullscreen, Mozaic stays out of its way: its shortcuts and mouse control, animations, graphs
+and the lights of a Corsair keyboard are switched off. When you leave the game or go back to the desktop, everything
+returns by itself.
+
+Games are recognized by where they are installed (Steam, Epic, GOG, EA, Ubisoft, Xbox and others), by the list of games
+Windows keeps, and by exclusive Direct3D fullscreen. `$mod+g` switches the mode by hand; this shortcut keeps working in a
+game. When it switches the mode off, it stays off for that game. What Mozaic gets wrong can be corrected, on the
+**General** page or in the config:
+
+```
+game_mode {                                # or: game_mode off
+    auto yes                               # no = only by hand
+    pause shortcuts animations graphs lights
+    game "SomeGame.exe"
+    not_game "SomePlayer.exe"
+}
+```
+
+## Neumorphic skin
+
+![The neumorphic skin](docs/images/neumorphism.png)
+
+`skin neumorphism` (settings app: **Appearance** → *Skin*) makes everything Mozaic draws look like it is pressed out of
+one soft material. The active window is raised, with a thin line in the accent color; the others are recessed. When the
+focus moves, they rise and sink. The icons of the dock lie in a trough, graphs, tabs and workspaces in recesses, and
+what is active rises out of them. Launcher, cheat sheet, messages and the settings app follow.
+
+Colors, shadows and texts are all derived from the color of the material, so any color works, light or dark:
+
+```
+skin neumorphism                  # classic | neumorphism
+
+neumorphism {
+    theme auto                    # auto (like Windows) | light | dark
+    background auto               # own color of the material, e.g. #d9cfe8
+    accent auto                   # color of what is active; auto = indicator color of client.focused
+    depth 6                       # how far things rise and sink, in pixels (1-16)
+    intensity 60                  # strength of light and shadow in percent (10-100)
+    radius 16                     # rounded corners of the frames around windows
+    bezel 7                       # width of these frames
+    inactive recessed             # windows without the focus: recessed | flat
+    accent_line yes               # line around the active window
+    desk yes                      # the material covers the desktop; no = the wallpaper stays visible
+    animation yes
+}
+bindsym $mod+Shift+t skin toggle  # also: skin classic | neumorphism | light | dark
+```
+
+![The dark variant](docs/images/neumorphism-dark.png)
+
+Your wallpaper is not changed, only covered, and menus keep the look of Windows. `border_radius`, `default_border` and
+`window_border_colors` have no effect in this skin; gaps should be at least 10 or so, as the shadows need some room.
 
 ## Shortcuts on the keys of a Corsair keyboard
 
@@ -133,10 +289,11 @@ because the editor changes only the lines it has to.
 | Page | What you can do |
 |---|---|
 | **Guide** | Keyboard cheat sheet per modifier layer and binding mode (hover a key for the exact command), the basics, *show at startup* |
-| **General** | `$mod` (Alt/Win), terminal, lights of a Corsair keyboard, autotiling, focus behaviour, mouse dragging, layout memory, on-screen display |
-| **Appearance** | Gaps, smart gaps, colored Windows 11 borders, focus frame and its rounding, corner style, title bars (icon, rounding, buttons), group lines and their color, fading of unused windows, font, window colors — with a live preview |
+| **General** | `$mod` (Alt/Win), terminal, lights of a Corsair keyboard, autotiling, layout with a main window, game mode, focus behaviour, mouse dragging, layout memory, on-screen display |
+| **Appearance** | Skin (classic, or neumorphism with its material, depth, light, rounding and more), gaps, smart gaps, colored Windows 11 borders, focus frame and its rounding, corner style, title bars (icon, rounding, buttons), group lines and their color, fading of unused windows, font, window colors — with a live preview |
 | **Bar** | Position, height, workspace buttons with app icons and tile outlines, performance graphs (which ones, width, update rate, colors), title, status blocks and date format, status program, colors, auto-hide the Windows taskbar |
 | **Dock** | Groups and their arrangement, pinned programs, icon size and magnification, glass tint and colors, graphs, monitor, hiding the Windows taskbar |
+| **Side column** | Side and width, what it shows, your calendars, first day of the week, graphs |
 | **Keyboard shortcuts** | Search, add, edit (press the keys to record them), delete; conflicts are marked |
 | **Window rules** | Pick a running window and choose: float, float on every workspace, open on workspace N, don't focus, don't manage, or any commands |
 | **Workspaces** | Names (e.g. `2:web`) and the monitor each workspace lives on |
@@ -163,6 +320,10 @@ desktops.
 | **Layout survives restarts and crashes** | The tree is saved continuously; `restart`, a crash or relaunch restores it for windows that still exist. |
 | **Never loses a window** | Hidden windows are recorded on disk; if Mozaic is killed, the next start shows them again. Exiting always shows everything, and never leaves Mozaic running: if a window or the shell stops responding while Mozaic exits, it shows the hidden windows and ends after 8 s anyway (the log says what got stuck). |
 | **Puts your desktop back** | The size and position of every window is remembered before Mozaic touches it, and restored when Mozaic exits (`restore_positions`). If Mozaic is killed, the next run still knows the original places. |
+| **Undo** | `$mod+u` takes back the last change of the layout, up to 50 steps, `$mod+Shift+u` brings it back. |
+| **One main window** | A large window in the middle and the others in columns at both sides ([more](#one-main-window)). |
+| **Side column** | Graphs, a month calendar and the events of the selected day from Google Calendar ([more](#side-column)). |
+| **Game mode** | Notices fullscreen games and switches off what could disturb them ([more](#game-mode)). |
 | **Autotiling** | Optional spiral layout: new windows split the focused one along its longer side (the popular i3 add-on, built in). |
 | **No useless nesting** | Split containers left with one child are flattened automatically. |
 | **Windows 11 integration** | Focus shown with the native colored window border, optional square corners, invisible resize borders compensated so gaps are pixel-exact. |
@@ -204,7 +365,10 @@ Windows-specific notes:
 Extensions (all optional):
 
 ```
+skin classic                      # classic | neumorphism (see "Neumorphic skin")
 autotiling no                     # spiral tiling
+main_layout center 50             # where the main window is and its width (see "One main window")
+main_new_windows column           # column | main
 osd yes                           # show workspace / mode name when it changes
 welcome yes                       # open the shortcut guide when Mozaic starts
 group_lines on                    # on | always (current flows all the time) | off
@@ -257,10 +421,13 @@ dock {                                     # or: dock off
     graph_width 120
     # colors { background … text … indicator … urgent … }   # graph colors: those of the bar
 }
+
+# sidebar { … } and game_mode { … }: see "Side column" and "Game mode"
 ```
 
 Extra commands: `dock show|hide|toggle`, `taskbar show|hide|toggle`, `cheatsheet [show|hide|toggle]` (bound to a key: shown while the key is held), `focus last`, `balance`,
-`launcher [apps|windows|commands]`, `settings`, `confirm "question?" <command>`,
+`undo`, `redo`, `layout main [toggle]`, `swap main`, `game_mode on|off|toggle|auto`, `sidebar show|hide|toggle|refresh`,
+`sidebar month next|previous|today`, `sidebar day next|previous|today|<yyyy-mm-dd>`, `launcher [apps|windows|commands]`, `skin classic|neumorphism|toggle|light|dark`, `settings`, `confirm "question?" <command>`,
 `pause [on|off]`, `retile`, `hotkeys on|off`.
 
 ## mozaic-msg
@@ -274,6 +441,9 @@ mozaic-msg -t get_tree
 mozaic-msg -t get_candidates      # every window and why it is / isn't managed
 mozaic-msg -t get_dock            # what the dock shows: programs, tray icons, panels
 mozaic-msg -t get_keyboard_lights # connection to iCUE, keyboards, number of lit keys
+mozaic-msg -t get_skin            # the skin, its colors, which windows are raised or recessed
+mozaic-msg -t get_sidebar         # the side column: selected day, events, panels (never the addresses of calendars)
+mozaic-msg -t get_game_mode       # whether the game mode is on, why, and what is switched off
 mozaic-msg -t subscribe '["window","mode"]'
 ```
 
@@ -296,27 +466,30 @@ releasing Alt/Win never opens a menu bar or the Start menu. To use Win, pick it 
 - Use either Mozaic workspaces or Windows virtual desktops.
 - The settings app renders in software by default (some GPU drivers show an empty WPF window); set
   `MOZAIC_RENDER=hardware` to use the GPU. `MOZAIC_LANG=en|pl` overrides the UI language.
-- Files: config `%USERPROFILE%\.config\mozaic\config`; log, saved layout and launcher history in
+- Files: config `%USERPROFILE%\.config\mozaic\config`; log, saved layout, launcher history and (encrypted) calendars in
   `%LOCALAPPDATA%\Mozaic`. `Mozaic.exe --dry-run --dump tree.json` shows what would be managed without touching
   anything; `--debug` enables verbose logging.
 
 ## Development
 
 ```
-src/Mozaic.Core      pure logic: i3 tree, layout engine, config + command parsers, lossless config editing
-src/Mozaic           Win32 layer: hooks, window control, sync engine, bar, dock, notification area host, tabs, OSD,
+src/Mozaic.Core      pure logic: i3 tree, layout engine, undo, config + command parsers, lossless config editing, iCal
+src/Mozaic           Win32 layer: hooks, window control, sync engine, bar, dock, side column, notification area host, tabs, OSD,
                      cheat sheet, group lines, opacity, tray, launcher, IPC
 src/MozaicSettings   WPF settings app and keyboard guide
 src/MozaicMsg        mozaic-msg CLI
-src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels and lights, taskbar pins)
+src/Shared           code linked into both apps (IPC protocol, translations, keyboard labels and lights, taskbar pins, calendars, Google account)
 tests/               xUnit tests + live end-to-end tests
 ```
 
 ```powershell
-dotnet test tests/Mozaic.Tests                 # 113 unit tests (tree, layout, group lines, parsers, config editing)
+dotnet test tests/Mozaic.Tests                 # 210 unit tests (tree, layout, undo, calendar, skin, parsers, config editing)
 powershell -File tests\live-test.ps1          # 68 checks against real windows (isolated instance)
 powershell -File tests\dock-test.ps1          # 40 checks of the dock: hiding the taskbar, tray icons, crash, exit
 powershell -File tests\icue-test.ps1          # 28 checks of the keyboard lights, with a stand-in for iCUE
+powershell -File tests\skin-test.ps1          # 30 checks of the neumorphic skin: raised, recessed, order, switching, cost
+powershell -File tests\layout-test.ps1        # 37 checks of undo, the main window and the game mode
+powershell -File tests\sidebar-test.ps1       # 46 checks of the side column, with a calendar and a web server that plays Google
 powershell -File tests\input-test.ps1         # hotkeys, cheat sheet, title-bar drag, $mod+drag, edge resize
 ```
 
@@ -325,10 +498,13 @@ its own test windows and aborts if anything else would be managed. The test wind
 class, so a Mozaic that manages your desktop at the same time ignores them. `input-test.ps1` moves the mouse and
 sends keys for a few seconds; with `-KeysOnly` it skips the mouse part (use that while your own Mozaic is
 running, since a drag could land on one of its windows). `dock-test.ps1` runs on a separate, invisible desktop with a
-stand-in for the taskbar (`ShellMock.cs`), so your own taskbar is never touched. `icue-test.ps1` runs there too; it
-compiles a stand-in for the iCUE library (`IcueMock.cpp`), so it needs neither a Corsair keyboard nor iCUE.
+stand-in for the taskbar (`ShellMock.cs`), so your own taskbar is never touched. `skin-test.ps1` (with
+`-Pictures <folder>` it saves what Mozaic draws) and `icue-test.ps1` run there too; the latter compiles a stand-in for
+the iCUE library (`IcueMock.cpp`), so it needs neither a Corsair keyboard nor iCUE. `layout-test.ps1` and
+`sidebar-test.ps1` use that desktop as well. All tests on it can run at the same time.
 
-`Mozaic.exe --render-dock dock.png [--mouse 0.4] [--wallpaper file]` draws the dock to a PNG without showing it.
+`Mozaic.exe --render-dock dock.png [--mouse 0.4] [--wallpaper file] [--config file]` draws the dock to a PNG without showing
+it, `--render-sidebar column.png` the side column with sample events.
 
 `MozaicSettings.exe --page appearance --render-to page.png [--render-height 2300]` renders a settings page to a
 PNG without opening a window (for documentation and checks).

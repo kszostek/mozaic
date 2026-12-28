@@ -24,9 +24,7 @@ public sealed partial class SettingsModel
         get => Parsed.Dock.Enabled;
         set
         {
-            // "dock off" on a line of its own would win over the block.
-            foreach (var li in Doc.Scan().Where(l => l.Block.Length == 0 && l.Tokens.Count == 2 && l.Tokens[0] == "dock" && l.Tokens[1] != "{").Reverse())
-                Doc.RemoveLine(li.Index);
+            RemoveShortForm("dock");
             SetDockShared("enabled", value ? "yes" : "no");
         }
     }

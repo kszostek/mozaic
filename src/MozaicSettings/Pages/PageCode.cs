@@ -63,6 +63,15 @@ public partial class GeneralPage : UserControl
         LightsButtons.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void AddGame_Click(object sender, RoutedEventArgs e) => AddGameProgram(true);
+    private void AddNotGame_Click(object sender, RoutedEventArgs e) => AddGameProgram(false);
+
+    private void AddGameProgram(bool game)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = L.T("Add program"), Filter = L.T("Programs") + "|*.exe" };
+        if (dlg.ShowDialog(Window.GetWindow(this)) == true) _model.AddGameProgram(game, dlg.FileName);
+    }
+
     private string ConfigFolder => Path.GetDirectoryName(_model.Path) ?? "";
 
     private void LightsDownload_Click(object sender, RoutedEventArgs e)
@@ -264,7 +273,8 @@ public partial class EditorPage : UserControl, IPage
         InitializeComponent();
         _model = model;
         PathText.Text = model.Path;
-        Editor.SyntaxHighlighting = LoadHighlighting(Native.SystemUsesDarkTheme());
+        Editor.SyntaxHighlighting = LoadHighlighting(Soft.IsDark);
+        Soft.Changed += () => Editor.SyntaxHighlighting = LoadHighlighting(Soft.IsDark);
         Editor.SetResourceReference(ForegroundProperty, "TextFillColorPrimaryBrush");
         Editor.TextArea.SelectionCornerRadius = 2;
         Editor.Options.ConvertTabsToSpaces = true;
@@ -438,10 +448,8 @@ public partial class DiagnosticsPage : UserControl, IPage
 
     private void Log_Click(object sender, RoutedEventArgs e)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mozaic");
-        if (App.Instance.Length > 0) dir = Path.Combine(dir, "instances", App.Instance);
-        var log = Path.Combine(dir, "mozaic.log");
-        try { Process.Start(new ProcessStartInfo(File.Exists(log) ? log : dir) { UseShellExecute = true }); }
+        var log = Path.Combine(App.DataDir, "mozaic.log");
+        try { Process.Start(new ProcessStartInfo(File.Exists(log) ? log : App.DataDir) { UseShellExecute = true }); }
         catch (Exception) { }
     }
 

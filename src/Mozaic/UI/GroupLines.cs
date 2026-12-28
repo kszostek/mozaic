@@ -35,12 +35,19 @@ internal sealed class GroupLines
 
     public readonly record struct Line(GroupEdge Edge, uint Color, int Dpi);
 
+    /// <summary>
+    /// How the light of a line ends: at the edge of the gap, or (neumorphic skin) fading out into the material, where
+    /// sparks on a light one get deeper instead of white.
+    /// </summary>
+    private enum Glow { Full, SoftLight, SoftDark }
+
     /// <summary>Shows exactly these lines (called after every layout pass).</summary>
     public void Update(List<Line> lines, Node? focus, bool always)
     {
         _always = always;
         bool changed = false;
         var seen = new HashSet<(int, int)>();
+        var glow = _wm.Skin is not { } skin ? Glow.Full : skin.Palette.IsDark ? Glow.SoftDark : Glow.SoftLight;
         foreach (var line in lines)
         {
             var key = (line.Edge.Container.Id, line.Edge.Index);
@@ -52,7 +59,7 @@ internal sealed class GroupLines
                 strip.Phase = (key.Item1 * 7919 + key.Item2 * 104729) % 1000;
                 changed = true;
             }
-            if (strip.Set(line.Edge.Rect, line.Edge.Vertical, line.Edge.Level, line.Color, line.Dpi)) changed = true;
+            if (strip.Set(line.Edge.Rect, line.Edge.Vertical, line.Edge.Level, line.Color, line.Dpi, glow)) changed = true;
         }
         foreach (var key in _strips.Keys.Where(k => !seen.Contains(k)).ToList())
         {
@@ -95,16 +102,30 @@ internal sealed class GroupLines
     }
 
     /// <summary>Stops animating while the session is locked.</summary>
+    public bool Suspended => _suspended;
+
     public void SetSuspended(bool suspended)
     {
         _suspended = suspended;
         if (!suspended) EnsureTimer();
     }
 
+    /// <summary>The lines that can be shown; with plates between the windows they lie on top of those.</summary>
+    public IEnumerable<IStacked> Stacked() => _strips.Values.Where(s => s.HasContent);
+
+    /// <summary>The skin changed: the lines belong somewhere else.</summary>
+    public void ForgetOrder() => _zOrderDirty = true;
+
     /// <summary>Places the lines just below the lowest tiled window (call when windows appeared or moved).</summary>
     public void KeepBelowTiledWindows()
     {
         if (_strips.Count == 0) return;
+        if (_wm.Skin != null)
+        {
+            _zOrderDirty = false;
+            _wm.QueueRestack();
+            return;
+        }
         IntPtr bottom = 0;
         foreach (var h in WindowQuery.TopLevelWindows())
             if (_wm.Windows.TryGetValue(h, out var mw) && mw.Node.Visible && !mw.HiddenByUs && !mw.Node.InFloating) bottom = h;
@@ -173,29 +194,41 @@ internal sealed class GroupLines
     }
 
     /// <summary>One line: a click-through layered window covering one gap.</summary>
-    private sealed unsafe class Strip : Win32Window
+    private sealed unsafe class Strip : Win32Window, IStacked
     {
         private readonly LayeredSurface _surface = new();
         private Rect _rect;
         private bool _vertical, _shown, _needsShow;
         private int _level, _dpi = 96;
         private uint _color;
+        private Glow _glow;
         private double _renderedEnergy = -1;
 
         public double Phase { get; set; }
+
+        public bool HasContent => _renderedEnergy >= 0;
+
+        public bool NeedsShow
+        {
+            get => _needsShow && HasContent;
+            set => (_needsShow, _shown) = (value, !value);
+        }
+
+        public override (LayeredSurface Pixels, int X, int Y)? Picture => HasContent ? (_surface, _rect.Left, _rect.Top) : null;
 
         public Strip() => Create(C.WS_EX_LAYERED | C.WS_EX_TRANSPARENT | C.WS_EX_TOOLWINDOW | C.WS_EX_NOACTIVATE,
             C.WS_POPUP, "Mozaic group line", new Rect(0, 0, 1, 1));
 
         /// <summary>Returns true when the line moved or changed.</summary>
-        public bool Set(Rect rect, bool vertical, int level, uint color, int dpi)
+        public bool Set(Rect rect, bool vertical, int level, uint color, int dpi, Glow glow)
         {
-            if (rect == _rect && vertical == _vertical && level == _level && color == _color && dpi == _dpi && _shown) return false;
+            if (rect == _rect && vertical == _vertical && level == _level && color == _color && dpi == _dpi && glow == _glow && _shown) return false;
             _rect = rect;
             _vertical = vertical;
             _level = level;
             _color = color;
             _dpi = dpi;
+            _glow = glow;
             _renderedEnergy = -1;
             if (!_shown) _needsShow = true;
             return true;
@@ -241,8 +274,12 @@ internal sealed class GroupLines
             // A second, faster and thinner train of sparks running over the main pulses.
             double head2 = t * speed * 1.9 + Phase * 1.3, spacing2 = spacing * 1.7, tail2 = tail * 0.45;
             uint* bits = _surface.Bits;
+            bool soft = _glow != Glow.Full;
+            double sparkWhite = _glow == Glow.SoftLight ? 0.3 : 1, ends = soft ? Math.Min(len / 4.0, 18 * s) : 0;
             for (int i = 0; i < len; i++)
             {
+                double end = ends > 0 ? Math.Min(1, (Math.Min(i, len - 1 - i) + 0.5) / ends) : 1;
+                end = end * end * (3 - 2 * end);
                 double p = 0;
                 if (e > 0)
                 {
@@ -262,8 +299,13 @@ internal sealed class GroupLines
                     double d = Math.Abs(k + 0.5 - c);
                     double core = d < halfCore ? 1 - d / halfCore * 0.35 : Math.Max(0, 0.65 - (d - halfCore) * 0.75);
                     double glow = Math.Exp(-(d * d) / (2 * sigma * sigma));
-                    double a = Math.Min(1, baseA * (core + glow * 0.18) + p * (core + glow * 0.95));
-                    double white = Math.Min(1, p * (core * 0.95 + glow * 0.2));
+                    if (soft)
+                    {
+                        double edge = Math.Max(0, 1 - 4 * (k + 0.5 - center) * (k + 0.5 - center) / (thick * (double)thick));
+                        glow *= edge * edge;
+                    }
+                    double a = Math.Min(1, baseA * (core + glow * 0.18) + p * (core + glow * 0.95)) * end;
+                    double white = Math.Min(1, p * (core * 0.95 + glow * 0.2)) * sparkWhite;
                     uint A = (uint)(a * 255);
                     uint r = (uint)((cr + (255 - cr) * white) * a), g = (uint)((cg + (255 - cg) * white) * a), b = (uint)((cb + (255 - cb) * white) * a);
                     int x = _vertical ? k : i, y = _vertical ? i : k;

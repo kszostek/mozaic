@@ -7,9 +7,69 @@
             <TextBlock Text="{l:T Appearance}" Style="{StaticResource PageTitle}" />
             <TextBlock Text="{l:T 'Gaps, borders, colors and font. The preview updates as you change things.'}" Style="{StaticResource PageSubtitle}" />
 
-            <Border Style="{StaticResource Card}" Padding="16">
+            <l:SoftBorder Style="{StaticResource Card}" Padding="16">
                 <l:LayoutPreview />
-            </Border>
+            </l:SoftBorder>
+
+            <TextBlock Text="{l:T Skin}" Style="{StaticResource SectionTitle}" />
+            <l:SettingRow Icon="&#xE771;" Title="{l:T Skin}"
+                          Description="{l:T 'Neumorphism: everything is pressed out of one soft material. The active window is raised, the others are recessed.'}">
+                <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.SkinOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                          SelectedValue="{Binding Skin}" MinWidth="220" />
+            </l:SettingRow>
+            <StackPanel Visibility="{Binding IsSoft, Converter={StaticResource ShowIf}}">
+                <l:SettingRow Icon="&#xE793;" Title="{l:T Material}" Description="{l:T 'The shadows and the color of the texts follow the color of the material.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <l:ColorBox Color="{Binding SoftBackground}" IsEnabled="{Binding SoftOwnBackground}" Margin="0,0,10,0" />
+                        <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.SoftThemeOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                                  SelectedValue="{Binding SoftTheme}" MinWidth="160" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE790;" Title="{l:T Accent color}" Description="{l:T 'Color of what is active. Off = the indicator color of client.focused.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <l:ColorBox Color="{Binding SoftAccent}" IsEnabled="{Binding SoftOwnAccent}" Margin="0,0,10,0" />
+                        <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SoftOwnAccent}" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE81E;" Title="{l:T Depth}" Description="{l:T 'How far things rise and sink, in pixels.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider Minimum="1" Maximum="16" Width="220" Value="{Binding SoftDepth}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SoftDepth}" Width="34" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE706;" Title="{l:T Light and shadow}" Description="{l:T 'How strong they are.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider Minimum="10" Maximum="100" Width="220" Value="{Binding SoftIntensity}" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SoftIntensity, StringFormat={}{0}%}" Width="44" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE71A;" Title="{l:T Rounding}" Description="{l:T 'Corner radius of the frames around windows, in pixels.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider Minimum="0" Maximum="40" Width="220" Value="{Binding SoftRadius}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SoftRadius}" Width="34" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE740;" Title="{l:T Frame around windows}" Description="{l:T 'How much of the material is visible around every window, in pixels.'}">
+                    <StackPanel Orientation="Horizontal">
+                        <Slider Minimum="0" Maximum="30" Width="220" Value="{Binding SoftBezel}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SoftBezel}" Width="34" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    </StackPanel>
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE737;" Title="{l:T Windows without the focus}">
+                    <ComboBox ItemsSource="{Binding Source={x:Static l:SettingsModel.SoftInactiveOptions}}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                              SelectedValue="{Binding SoftInactive}" MinWidth="220" />
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE7C4;" Title="{l:T Line around the active window}" Description="{l:T 'A thin line in the accent color.'}">
+                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SoftAccentLine}" />
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE7F4;" Title="{l:T Cover the desktop}"
+                              Description="{l:T 'The material also lies behind the windows. Off = the wallpaper is visible between them.'}">
+                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SoftDesk}" />
+                </l:SettingRow>
+                <l:SettingRow Icon="&#xE945;" Title="{l:T Animation}" Description="{l:T 'Windows rise and sink smoothly when the focus moves.'}">
+                    <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding SoftAnimation}" />
+                </l:SettingRow>
+            </StackPanel>
 
             <TextBlock Text="{l:T Gaps}" Style="{StaticResource SectionTitle}" />
             <l:SettingRow Icon="&#xE8A9;" Title="{l:T Between windows}" Description="{l:T 'Space between neighbouring windows, in pixels at 100% scaling.'}">
@@ -29,17 +89,19 @@
             </l:SettingRow>
 
             <TextBlock Text="{l:T Borders}" Style="{StaticResource SectionTitle}" />
-            <l:SettingRow Icon="&#xE790;" Title="{l:T Colored window borders}"
+            <TextBlock Text="{l:T 'The skin draws its own frames around windows, so the options below it does not use are off.'}" Style="{StaticResource Secondary}"
+                       Margin="2,0,0,10" Visibility="{Binding IsSoft, Converter={StaticResource ShowIf}}" />
+            <l:SettingRow IsEnabled="{Binding IsClassic}" Icon="&#xE790;" Title="{l:T Colored window borders}"
                           Description="{l:T 'Windows 11 draws the border of each window in the colors below (focused / unfocused).'}">
                 <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding WindowBorderColors}" />
             </l:SettingRow>
-            <l:SettingRow Icon="&#xE81E;" Title="{l:T Thick focus frame}" Description="{l:T 'Extra frame around the focused window, like i3 (0 = off).'}">
+            <l:SettingRow IsEnabled="{Binding IsClassic}" Icon="&#xE81E;" Title="{l:T Thick focus frame}" Description="{l:T 'Extra frame around the focused window, like i3 (0 = off).'}">
                 <StackPanel Orientation="Horizontal">
                     <Slider Minimum="0" Maximum="8" Width="220" Value="{Binding BorderWidth}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding BorderWidth}" Width="34" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 </StackPanel>
             </l:SettingRow>
-            <l:SettingRow Icon="&#xE71A;" Title="{l:T Rounding of the focus frame}" Description="{l:T 'Corner radius of the frame above, in pixels (0 = square).'}">
+            <l:SettingRow IsEnabled="{Binding IsClassic}" Icon="&#xE71A;" Title="{l:T Rounding of the focus frame}" Description="{l:T 'Corner radius of the frame above, in pixels (0 = square).'}">
                 <StackPanel Orientation="Horizontal">
                     <Slider Minimum="0" Maximum="30" Width="220" Value="{Binding BorderRadius}" IsSnapToTickEnabled="True" TickFrequency="1" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding BorderRadius}" Width="34" TextAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -113,7 +175,7 @@
             </l:SettingRow>
 
             <TextBlock Text="{l:T Window colors}" Style="{StaticResource SectionTitle}" />
-            <Border Style="{StaticResource Card}">
+            <l:SoftBorder Style="{StaticResource Card}">
                 <StackPanel>
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
@@ -149,7 +211,7 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </Border>
+            </l:SoftBorder>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

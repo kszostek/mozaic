@@ -34,13 +34,17 @@ internal sealed partial class WindowManager
         {
             foreach (var b in _bars.Values) b.RefreshGraphs(audio: false);
             _dock.RefreshGraphs();
+            _side.RefreshGraphs(audio: false);
         };
         _perf.AudioUpdated += () =>
         {
             foreach (var b in _bars.Values) b.RefreshGraphs(audio: true);
             _dock.RefreshGraphs();
+            _side.RefreshGraphs(audio: true);
         };
+        Cover = new ScreenCover(this);
         _dock = new DockManager(this);
+        _side = new SideManager(this);
         ConfigureGraphs();
     }
 
@@ -71,9 +75,15 @@ internal sealed partial class WindowManager
 
     public DockManager Dock => _dock;
 
+    private SideManager _side = null!;
+
+    public SideManager Side => _side;
+
+    public ScreenCover Cover { get; private set; } = null!;
+
     public bool IsDetached(IntPtr hwnd) => _detached.ContainsKey(hwnd);
 
-    /// <summary>The dock or the taskbar was shown or hidden: the windows get a different area.</summary>
+    /// <summary>The dock, the side column or the taskbar was shown or hidden: the windows get a different area.</summary>
     public void OnDockChanged()
     {
         ConfigureGraphs();
@@ -81,13 +91,15 @@ internal sealed partial class WindowManager
         RequestApply();
     }
 
-    /// <summary>Starts the samplers for the graphs of the bar and the dock (again only when their settings changed).</summary>
+    /// <summary>Starts the samplers for the graphs of the bar, the dock and the side column (again only when their settings changed).</summary>
     private void ConfigureGraphs()
     {
         var bar = Config.Bar;
         bool onBar = bar != null && bar.Mode != "invisible" && bar.Graphs.Count > 0, onDock = _dock.Enabled && Config.Dock.ShowsGraphs;
-        var kinds = (onBar ? bar!.Graphs : new List<string>()).Union(onDock ? Config.Dock.Graphs : new List<string>()).ToList();
-        int width = Math.Max(onBar ? bar!.GraphWidth : 0, onDock ? Config.Dock.GraphWidth : 0);
+        bool atSide = _side.ShowsGraphs;
+        var none = new List<string>();
+        var kinds = (onBar ? bar!.Graphs : none).Union(onDock ? Config.Dock.Graphs : none).Union(atSide ? Config.Sidebar.Graphs : none).ToList();
+        int width = Math.Max(Math.Max(onBar ? bar!.GraphWidth : 0, onDock ? Config.Dock.GraphWidth : 0), atSide ? Config.Sidebar.Width : 0);
         int interval = bar?.GraphInterval ?? 1000, capacity = Math.Max(10, width / 2);
         var key = string.Join(',', kinds) + "|" + interval + "|" + capacity;
         if (key == _graphsKey) return;
@@ -191,7 +203,7 @@ internal sealed partial class WindowManager
             return;
         }
         var lines = new List<GroupLines.Line>();
-        uint color = Config.GroupLinesColor ?? Config.Focused.Indicator;
+        uint color = Config.GroupLinesColor ?? Skin?.Palette.Accent ?? Config.Focused.Indicator;
         foreach (var o in Tree.Outputs)
         {
             var ws = o.CurrentWorkspace;
@@ -209,5 +221,11 @@ internal sealed partial class WindowManager
     /// <summary>Opaque again when a window leaves the layout (minimized, closed, no longer managed).</summary>
     private void ResetOpacity(ManagedWindow mw) => _opacity.Set(mw, 255);
 
-    public void OnSessionLock(bool locked) => _lines.SetSuspended(locked);
+    private bool _locked;
+
+    public void OnSessionLock(bool locked)
+    {
+        _locked = locked;
+        _lines.SetSuspended(locked || PausedForGame("animations"));
+    }
 }

@@ -158,7 +158,7 @@ public sealed class KeyCaptureBox : TextBox
 }
 
 /// <summary>Live miniature of the desktop with the current gaps, colors, borders and bar.</summary>
-public sealed class LayoutPreview : FrameworkElement
+public sealed partial class LayoutPreview : FrameworkElement
 {
     private SettingsModel? _model;
 
@@ -185,6 +185,11 @@ public sealed class LayoutPreview : FrameworkElement
     {
         var m = _model;
         if (m == null) return;
+        if (m.IsSoft)
+        {
+            RenderSoft(dc, m);
+            return;
+        }
         var cfg = m.Parsed;
         double h = ActualHeight, w = Math.Min(ActualWidth, h * 16 / 9);
         double ox = (ActualWidth - w) / 2;
