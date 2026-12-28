@@ -54,7 +54,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          sed "s/{{VERSION}}/$version/g" .github/release-notes.md > notes.md
+          # What's new: the section of this version in the changelog (none for a version that isn't in it)
+          {
+            awk -v version="$version" '/^## /{ on = ($2 == version); if (on) { print "## What\047s new"; next } } on' CHANGELOG.md
+            sed "s/{{VERSION}}/$version/g" .github/release-notes.md
+          } > notes.md
           flags=()
           if [[ "$version" == *-* ]]; then flags+=(--prerelease); fi
           gh release create "$TAG" dist/*.zip --title "Mozaic $version" --notes-file notes.md "${flags[@]}"

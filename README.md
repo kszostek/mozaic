@@ -2,25 +2,36 @@
 
 An **i3-style tiling window manager for Windows 11**. It uses i3's tree model, commands and config
 syntax — so your i3 muscle memory (and most of your i3 config) carries over — and adds what you want on
-Windows: mouse-driven tiling, Windows 11 border colors, a layout that survives restarts, a built-in launcher,
-a glass dock instead of the taskbar, a side column with graphs and your Google Calendar, undo for the layout, a neumorphic
-skin, a graphical settings app with a live keyboard cheat sheet, and crash safety.
+Windows: tiling with the mouse, a glass dock instead of the taskbar, a side column with graphs and your Google
+Calendar, undo for the layout, a layout that survives restarts, a launcher, a neumorphic skin, and a settings app
+with a live keyboard cheat sheet.
 
 ![Mozaic Settings – the shortcut guide](docs/images/settings-guide.png)
 
-- **Mozaic.exe** – the window manager: native single exe (C# + NativeAOT, ~5 MB, no .NET runtime needed),
+- **Mozaic.exe** – the window manager: native single exe (C# + NativeAOT, ~8 MB, no .NET runtime needed),
   pure Win32, no admin rights, per-monitor DPI aware, multi-monitor with hot-plug.
 - **MozaicSettings.exe** – settings app (WPF, Windows 11 Fluent look, English/Polish) with the shortcut guide.
 - **mozaic-msg.exe** – command-line control, the `i3-msg` equivalent.
 
+| | |
+|---|---|
+| **Start** | [Quick start](#quick-start) · [Updating](#updating) · [Removing Mozaic](#removing-mozaic) · [What's new](CHANGELOG.md) |
+| **Use** | [Keyboard shortcuts](#keyboard-shortcuts) · [Mouse](#mouse) · [Undo](#undo) · [One main window](#one-main-window) · [Dock](#dock) · [Side column and Google Calendar](#side-column) · [Game mode](#game-mode) |
+| **Set up** | [Settings app](#settings-app) · [Neumorphic skin](#neumorphic-skin) · [Corsair keyboard](#shortcuts-on-the-keys-of-a-corsair-keyboard) · [Config file](#configuration) · [Commands](#commands) · [mozaic-msg](#mozaic-msg) |
+| **Background** | [i3 semantics](#how-it-works-i3-semantics) · [Better than i3 on Windows](#better-than-i3-on-windows) · [Tips & limitations](#tips--limitations) · [Development](#development) |
+
 ## Quick start
 
-Download `Mozaic-<version>-win-x64.zip` from [Releases](https://github.com/kszostek/mozaic/releases/latest), unpack it anywhere and run
-`Mozaic.exe`. The exes are not code-signed, so SmartScreen may ask once (*More info* → *Run anyway*).
+Download `Mozaic-<version>-win-x64.zip` from [Releases](https://github.com/kszostek/mozaic/releases/latest), unpack
+it anywhere, keeping the three programs together, and run `Mozaic.exe`. The exes are not code-signed, so SmartScreen
+may ask once (*More info* → *Run anyway*).
 
 On first start a commented default config is written to `%USERPROFILE%\.config\mozaic\config` and the
-**guide** opens, showing every shortcut on a keyboard. Click the tray icon for the settings; right-click it for
-the menu (pause tiling, reload, *Start with Windows*, …).
+**guide** opens, showing every shortcut on a keyboard. Click Mozaic's icon in the notification area (on the dock) for the
+settings; right-click it for the menu (pause tiling, game mode, reload, log, *Start with Windows*, exit).
+
+If you remember only four shortcuts: hold `` Alt+` `` to see all of them, `Alt+d` starts a program, `Alt+u` takes back the
+last change of the layout, and `Alt+Shift+x` exits Mozaic and puts your windows and the taskbar back.
 
 `MozaicSettings.exe` runs on the .NET 10 Desktop Runtime (Windows offers to install it if missing);
 `Mozaic.exe` and `mozaic-msg.exe` need nothing.
@@ -34,6 +45,20 @@ To build it yourself:
 
 Building needs the .NET 10 SDK and Visual Studio / Build Tools with *Desktop development with C++* (for
 NativeAOT).
+
+### Updating
+
+Exit Mozaic (`$mod+Shift+x`), replace the three programs with those from the new zip and start `Mozaic.exe`. Your config,
+layout and calendars stay. Your config file is not changed: what it does not mention gets the default, and the
+[changelog](CHANGELOG.md) tells what is new and what to look out for.
+
+### Removing Mozaic
+
+1. If you connected a Google account: settings app → **Side column** → *Disconnect*. This gives the key back to Google.
+2. Switch off *Start with Windows* in the menu of the tray icon, then choose *Exit*. Your windows return to where they
+   were before Mozaic, and the Windows taskbar comes back.
+3. Delete the three programs, `%USERPROFILE%\.config\mozaic` (your config) and `%LOCALAPPDATA%\Mozaic` (everything else
+   Mozaic keeps). There is no installer and nothing else to remove.
 
 ## Keyboard shortcuts
 
@@ -55,7 +80,8 @@ searchable list of all shortcuts and commands · `$mod+h/j/k/l` focus, add Shift
 `$mod+Shift+c` reload · `$mod+Shift+x` exit Mozaic (`$mod+Shift+e` asks first).
 
 The newer shortcuts (cheat sheet, exit, undo, main window, side column, game mode) work with older configs too: unless
-your config binds those keys or already uses the same command elsewhere, Mozaic binds them by itself.
+your config binds those keys or already uses the same command elsewhere, Mozaic binds them by itself. The config written
+by version 0.1.0 has `` $mod+` `` for the previous window; [this](CHANGELOG.md) is how to get the cheat sheet there.
 
 ### Mouse
 
@@ -144,6 +170,8 @@ works with your account. Settings app → **Side column** → *Connect a Google 
   [your Google account](https://myaccount.google.com/connections).
 - Events you declined and your working location are left out. Tasks appear on the day they are due; Google does not tell
   other programs the time.
+- If Google asks you to sign in again (after you changed your password, for example), the side column says so; a click on
+  that message opens the settings.
 
 **With an address**, for a single calendar without signing in, and for calendars from other services:
 
@@ -391,9 +419,15 @@ remember_layout yes
 restore_positions yes             # windows return to where they were before Mozaic when it exits
 
 bar {
+    position top                           # top | bottom
+    # height 30                            # pixels at 100%; without this line it fits the font and the graphs
+    # output DISPLAY2                      # only on this monitor (default: a bar on every monitor)
+    # mode invisible                       # no bar
     status_blocks "cpu memory battery disk datetime"
+    status_interval 2                      # seconds between updates of the status blocks
     datetime_format "ddd d MMM  HH:mm"     # .NET format, your locale
     status_command <program>               # or any i3bar-protocol / plain-text status program
+    workspace_buttons yes
     workspace_icons yes
     workspace_groups yes                   # outline the icons of windows that share a tile
     graphs none                            # cpu cpufreq cputemp gpu ram net audio; without this line they are on
@@ -425,10 +459,31 @@ dock {                                     # or: dock off
 # sidebar { … } and game_mode { … }: see "Side column" and "Game mode"
 ```
 
-Extra commands: `dock show|hide|toggle`, `taskbar show|hide|toggle`, `cheatsheet [show|hide|toggle]` (bound to a key: shown while the key is held), `focus last`, `balance`,
-`undo`, `redo`, `layout main [toggle]`, `swap main`, `game_mode on|off|toggle|auto`, `sidebar show|hide|toggle|refresh`,
-`sidebar month next|previous|today`, `sidebar day next|previous|today|<yyyy-mm-dd>`, `launcher [apps|windows|commands]`, `skin classic|neumorphism|toggle|light|dark`, `settings`, `confirm "question?" <command>`,
-`pause [on|off]`, `retile`, `hotkeys on|off`.
+### Commands
+
+For `bindsym`, `for_window`, `mozaic-msg` and the command field on the **Diagnostics** page. i3's own commands work as in i3
+(`focus`, `move`, `split`, `layout`, `resize`, `floating`, `fullscreen`, `sticky`, `scratchpad`, `workspace`, `mark`, `swap`,
+`gaps`, `border`, `mode`, `exec`, `kill`, `reload`, `restart`, `exit`, …). Mozaic adds:
+
+| Command | What it does |
+|---|---|
+| `undo`, `redo` | Take back the last change of the layout, and do it again |
+| `layout main [toggle]`, `swap main` | One large window with columns beside it; make the active window the large one |
+| `focus last` | Go to the previously active window, on any workspace |
+| `balance` | Give all windows of the workspace the same size |
+| `launcher [apps\|windows\|commands]` | Start a program, go to a window, or search the shortcuts and commands |
+| `cheatsheet [show\|hide\|toggle]` | The keyboard with all shortcuts; bound to a key, it stays while the key is held |
+| `dock show\|hide\|toggle` | The dock |
+| `taskbar show\|hide\|toggle` | The Windows taskbar |
+| `sidebar show\|hide\|toggle\|refresh` | The side column; `refresh` downloads the calendars now |
+| `sidebar month next\|previous\|today` | Another month in the calendar |
+| `sidebar day next\|previous\|today\|<yyyy-mm-dd>` | Select a day |
+| `game_mode on\|off\|toggle\|auto` | The game mode by hand; `auto` = notice games again |
+| `skin classic\|neumorphism\|toggle\|light\|dark` | Change the look while Mozaic runs |
+| `settings` | Open the settings app |
+| `confirm "question?" <command>` | Ask first |
+| `pause [on\|off]`, `hotkeys on\|off` | Stop arranging windows; stop reacting to shortcuts |
+| `retile` | Put every window back in its place |
 
 ## mozaic-msg
 
@@ -456,6 +511,10 @@ releasing Alt/Win never opens a menu bar or the Start menu. To use Win, pick it 
 
 ## Tips & limitations
 
+- **The Windows taskbar did not come back?** That happens only when Mozaic was killed from outside. Start it again and
+  exit normally, or restart Windows Explorer in Task Manager.
+- **A shortcut does nothing?** Look at whether tiling is paused or the game mode is on (menu of the tray icon), and
+  whether a window that runs as administrator is active (see below). `$mod+F1` lists the shortcuts that are in effect.
 - **CPU temperature**: Windows has no API for it without a driver. The graph reads it from HWiNFO (Settings →
   *Shared Memory Support*) or LibreHardwareMonitor (*Options → Remote Web Server → Run*, port 8085) when one runs;
   many laptops also expose it as an ACPI thermal zone. Otherwise the panel says *no sensor*.
@@ -466,7 +525,8 @@ releasing Alt/Win never opens a menu bar or the Start menu. To use Win, pick it 
 - Use either Mozaic workspaces or Windows virtual desktops.
 - The settings app renders in software by default (some GPU drivers show an empty WPF window); set
   `MOZAIC_RENDER=hardware` to use the GPU. `MOZAIC_LANG=en|pl` overrides the UI language.
-- Files: config `%USERPROFILE%\.config\mozaic\config`; log, saved layout, launcher history and (encrypted) calendars in
+- **Internet**: Mozaic goes online only for the calendars you added. It doesn't look for updates and never sends usage data.
+- **Files**: config `%USERPROFILE%\.config\mozaic\config`; log, saved layout, launcher history and (encrypted) calendars in
   `%LOCALAPPDATA%\Mozaic`. `Mozaic.exe --dry-run --dump tree.json` shows what would be managed without touching
   anything; `--debug` enables verbose logging.
 
@@ -509,10 +569,14 @@ it, `--render-sidebar column.png` the side column with sample events.
 `MozaicSettings.exe --page appearance --render-to page.png [--render-height 2300]` renders a settings page to a
 PNG without opening a window (for documentation and checks).
 
-GitHub Actions builds and unit-tests every push. To publish a release, push a version tag — the workflow builds
-`Mozaic-<version>-win-x64.zip` and creates the release with the notes from `.github/release-notes.md`:
+GitHub Actions builds and unit-tests every push. To publish a release:
+
+1. Set the version in `Directory.Build.props` and describe the changes in a section `## <version> (<date>)` of
+   `CHANGELOG.md`; commit and push.
+2. Push a tag with the same version. The workflow builds `Mozaic-<version>-win-x64.zip` and creates the release. Its notes
+   are that section followed by `.github/release-notes.md`. A version with a suffix (`v0.3.0-beta.1`) becomes a pre-release.
 
 ```powershell
-git tag v0.2.0
+git tag -a v0.2.0 -m "Mozaic 0.2.0"
 git push origin v0.2.0
 ```

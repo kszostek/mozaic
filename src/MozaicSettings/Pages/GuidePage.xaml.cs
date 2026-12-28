@@ -22,7 +22,7 @@ public partial class GuidePage : UserControl, IPage
         ("Tiling", "",
             "New windows open next to the focused one and share the space. {split h} and {split v} decide whether the next window opens beside or below. {focus left} {focus down} {focus up} {focus right} move the focus; add Shift to move the window itself."),
         ("Workspaces", "",
-            "{workspace number 1} … {workspace number 10} switch between workspaces, {move container to workspace number 1} … moves the window there. Windows on hidden workspaces leave the taskbar until you come back."),
+            "{workspace number 1} … {workspace number 10} switch between workspaces, {move container to workspace number 1} … moves the window there. Windows on hidden workspaces stay out of sight until you come back."),
         ("Layouts", "",
             "{layout tabbed} shows windows as tabs, {layout stacking} stacks their titles, {layout toggle split} goes back to side by side. {focus parent} selects the whole container, so you can move several windows at once."),
         ("Floating windows", "",
@@ -39,6 +39,10 @@ public partial class GuidePage : UserControl, IPage
             "{undo} takes back the last change of the layout (a move, a split, a new size), {redo} brings it back. {layout main toggle} puts one large window in the middle and the others beside it, {swap main} makes the active window the large one."),
         ("Side column and games", "\uE787",
             "{sidebar toggle} shows a column with performance graphs, a calendar and the events of the selected day. While a game runs in fullscreen, Mozaic stays out of its way; {game_mode toggle} switches that by hand."),
+        ("Dock", "\uE90E",
+            "The dock takes the place of the Windows taskbar: Start, your programs, performance graphs and the notification area. Right-click an icon to pin, unpin or move it. Mozaic's own icon among the notification icons opens these settings; right-click it for the menu."),
+        ("Leaving Mozaic", "\uE7E8",
+            "{exit} exits Mozaic. Every window returns to the size and place it had before, and the Windows taskbar comes back. {restart} restarts Mozaic and keeps the layout, {reload} applies changes made in the config file."),
     };
 
     private readonly SettingsModel _model;

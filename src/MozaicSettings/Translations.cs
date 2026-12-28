@@ -58,8 +58,8 @@ internal static partial class L
         A("Launcher", "Uruchamianie programów");
         A("New windows open next to the focused one and share the space. {split h} and {split v} decide whether the next window opens beside or below. {focus left} {focus down} {focus up} {focus right} move the focus; add Shift to move the window itself.",
             "Nowe okna otwierają się obok aktywnego i dzielą się miejscem. {split h} i {split v} decydują, czy następne okno otworzy się obok, czy pod spodem. {focus left} {focus down} {focus up} {focus right} przenoszą fokus; z Shiftem przesuwają samo okno.");
-        A("{workspace number 1} … {workspace number 10} switch between workspaces, {move container to workspace number 1} … moves the window there. Windows on hidden workspaces leave the taskbar until you come back.",
-            "{workspace number 1} … {workspace number 10} przełączają obszary robocze, {move container to workspace number 1} … przenosi tam okno. Okna z ukrytych obszarów znikają z paska zadań, dopóki nie wrócisz.");
+        A("{workspace number 1} … {workspace number 10} switch between workspaces, {move container to workspace number 1} … moves the window there. Windows on hidden workspaces stay out of sight until you come back.",
+            "{workspace number 1} … {workspace number 10} przełączają obszary robocze, {move container to workspace number 1} … przenosi tam okno. Okna z ukrytych obszarów są niewidoczne, dopóki nie wrócisz.");
         A("{layout tabbed} shows windows as tabs, {layout stacking} stacks their titles, {layout toggle split} goes back to side by side. {focus parent} selects the whole container, so you can move several windows at once.",
             "{layout tabbed} pokazuje okna jako karty, {layout stacking} układa ich tytuły w stos, {layout toggle split} wraca do układu obok siebie. {focus parent} zaznacza cały kontener, więc możesz przenieść kilka okien naraz.");
         A("{floating toggle} lets a window float above the others and {focus mode_toggle} switches between floating and tiled windows. Dialogs float automatically. {move scratchpad} hides a window in the scratchpad, {scratchpad show} brings it back.",
@@ -479,6 +479,11 @@ internal static partial class L
         A("Side column and games", "Kolumna boczna i gry");
         A("{sidebar toggle} shows a column with performance graphs, a calendar and the events of the selected day. While a game runs in fullscreen, Mozaic stays out of its way; {game_mode toggle} switches that by hand.",
             "{sidebar toggle} pokazuje kolumnę z wykresami wydajności, kalendarzem i wydarzeniami wybranego dnia. Gdy gra działa na pełnym ekranie, Mozaic schodzi jej z drogi; {game_mode toggle} przełącza to ręcznie.");
+        A("The dock takes the place of the Windows taskbar: Start, your programs, performance graphs and the notification area. Right-click an icon to pin, unpin or move it. Mozaic's own icon among the notification icons opens these settings; right-click it for the menu.",
+            "Dock zastępuje pasek zadań Windows: Start, Twoje programy, wykresy wydajności i obszar powiadomień. Kliknij ikonę prawym przyciskiem, aby ją przypiąć, odpiąć lub przesunąć. Ikona Mozaic w obszarze powiadomień otwiera te ustawienia, a prawy przycisk pokazuje jej menu.");
+        A("Leaving Mozaic", "Wyjście z Mozaic");
+        A("{exit} exits Mozaic. Every window returns to the size and place it had before, and the Windows taskbar comes back. {restart} restarts Mozaic and keeps the layout, {reload} applies changes made in the config file.",
+            "{exit} kończy działanie Mozaic. Każde okno wraca do rozmiaru i miejsca sprzed uruchomienia, wraca też pasek zadań Windows. {restart} uruchamia Mozaic ponownie z zachowaniem układu, a {reload} wczytuje zmiany z pliku konfiguracji.");
 
         // ---- Game mode
         A("Notice games", "Wykrywaj gry");
