@@ -11,7 +11,7 @@
 param(
     [switch]$SkipTests,
     [switch]$Install,
-    [switch]$Package,     # zip the published exes to artifacts\Mozaic-<version>-<runtime>.zip
+    [switch]$Package,     # zip the published exes and the notices to artifacts\Mozaic-<version>-<runtime>.zip
     [switch]$SkipDocs,    # don't regenerate the README keyboard images
     [string]$Version,     # default: <Version> in Directory.Build.props
     [string]$Runtime = 'win-x64'
@@ -59,7 +59,7 @@ if ($Package) {
     New-Item -ItemType Directory -Force artifacts | Out-Null
     $zip = Join-Path artifacts "Mozaic-$Version-$Runtime.zip"
     if (Test-Path $zip) { Remove-Item $zip }
-    Compress-Archive -Path publish\Mozaic.exe, publish\MozaicSettings.exe, publish\mozaic-msg.exe -DestinationPath $zip
+    Compress-Archive -Path publish\Mozaic.exe, publish\MozaicSettings.exe, publish\mozaic-msg.exe, THIRD-PARTY-NOTICES.txt -DestinationPath $zip
     '{0,-16} {1,6:N1} MB' -f (Split-Path $zip -Leaf), ((Get-Item $zip).Length / 1MB)
 }
 
@@ -68,6 +68,6 @@ if ($Install) {
     $running = Get-Process Mozaic -ErrorAction SilentlyContinue
     if ($running) { & (Join-Path $dest 'mozaic-msg.exe') exit 2>$null; Start-Sleep 2 }
     New-Item -ItemType Directory -Force $dest | Out-Null
-    Copy-Item publish\*.exe $dest -Force
+    Copy-Item publish\*.exe, THIRD-PARTY-NOTICES.txt $dest -Force
     Write-Host "Installed to $dest  (enable 'Start with Windows' from the tray menu)"
 }

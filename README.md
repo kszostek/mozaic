@@ -18,7 +18,7 @@ with a live keyboard cheat sheet.
 | **Start** | [Quick start](#quick-start) · [Updating](#updating) · [Removing Mozaic](#removing-mozaic) · [What's new](CHANGELOG.md) |
 | **Use** | [Keyboard shortcuts](#keyboard-shortcuts) · [Mouse](#mouse) · [Undo](#undo) · [One main window](#one-main-window) · [Dock](#dock) · [Side column and Google Calendar](#side-column) · [Game mode](#game-mode) |
 | **Set up** | [Settings app](#settings-app) · [Neumorphic skin](#neumorphic-skin) · [Corsair keyboard](#shortcuts-on-the-keys-of-a-corsair-keyboard) · [Config file](#configuration) · [Commands](#commands) · [mozaic-msg](#mozaic-msg) |
-| **Background** | [i3 semantics](#how-it-works-i3-semantics) · [Better than i3 on Windows](#better-than-i3-on-windows) · [Tips & limitations](#tips--limitations) · [Development](#development) |
+| **Background** | [i3 semantics](#how-it-works-i3-semantics) · [Better than i3 on Windows](#better-than-i3-on-windows) · [Tips & limitations](#tips--limitations) · [Development](#development) · [Credits](#credits) |
 
 ## Quick start
 
@@ -580,3 +580,10 @@ GitHub Actions builds and unit-tests every push. To publish a release:
 git tag -a v0.2.0 -m "Mozaic 0.2.0"
 git push origin v0.2.0
 ```
+
+## Credits
+
+Mozaic is inspired by [i3](https://i3wm.org) by Michael Stapelberg and contributors. Its tree, commands and config syntax
+follow i3's, and parts of the tree code are translated from it. Mozaic is a separate project, not made or endorsed by the i3
+developers. The config editor in the settings is [AvalonEdit](https://github.com/icsharpcode/AvalonEdit). The licenses are in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

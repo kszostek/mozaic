@@ -9,6 +9,7 @@
 | `Mozaic.exe` | The window manager. Native exe, no .NET runtime needed. |
 | `MozaicSettings.exe` | Settings app and keyboard shortcut guide. Needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) — Windows offers to install it on first start if it is missing. |
 | `mozaic-msg.exe` | Command-line control (the `i3-msg` equivalent). |
+| `THIRD-PARTY-NOTICES.txt` | Licenses of i3, AvalonEdit and the .NET runtime, which Mozaic is partly based on or contains. |
 
 Requirements: Windows 11, x64. No administrator rights needed.
 

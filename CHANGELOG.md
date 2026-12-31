@@ -2,6 +2,11 @@
 
 The section of a version also becomes the *What's new* part of its release notes.
 
+## 0.2.1 (2026-12-31)
+
+- The licenses of the software Mozaic is partly based on or contains (i3, AvalonEdit, the .NET runtime) are now part of the download and of the repository, in `THIRD-PARTY-NOTICES.txt`. They were missing before.
+- Nothing changes in how Mozaic works.
+
 ## 0.2.0 (2026-12-29)
 
 **New**

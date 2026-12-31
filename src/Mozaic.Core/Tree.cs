@@ -1,3 +1,6 @@
+// Parts of this file are translated from i3 (https://i3wm.org), Copyright (c) 2009, Michael Stapelberg and contributors,
+// under the BSD 3-clause license: see THIRD-PARTY-NOTICES.txt.
+
 using System.Globalization;
 
 namespace Mozaic.Core;
